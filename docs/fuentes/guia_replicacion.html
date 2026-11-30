@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Especificación técnica para replicar el Descargador y el Buscador de Jurisprudencia colombiana</title><style>
+:root { --ink:#1c2430; --muted:#5b6676; --accent:#1f4e79; --accent-2:#2e7d6b; --soft:#eef3f8; --line:#d6dde6; }
+@page { size: A4; margin: 18mm 16mm 18mm 16mm;
+  @bottom-center { content: counter(page); font-family: Inter, sans-serif; font-size: 8.5pt; color: #8a94a3; } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: Inter, "DejaVu Sans", sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.5; margin: 0; }
+.band { background: var(--accent); color: #fff; border-radius: 6pt; padding: 20pt 22pt; margin-bottom: 12pt; }
+.band .kicker { text-transform: uppercase; letter-spacing: 1.5pt; font-size: 8.5pt; opacity: .85; }
+.band h1 { color: #fff; font-size: 21pt; margin: 6pt 0 0; line-height: 1.2; }
+.aviso { background: #eaf5f1; border-left: 4pt solid var(--accent-2); border-radius: 6pt; padding: 8pt 11pt; margin: 0 0 12pt; font-size: 9.2pt; }
+h1, h2, h3 { font-family: "Inter Display", Inter, sans-serif; color: var(--accent); line-height: 1.25; break-after: avoid; }
+h1.parte { break-before: page; font-size: 19pt; margin: 0 0 10pt; padding-bottom: 6pt; border-bottom: 2pt solid var(--accent-2); }
+h2 { font-size: 13.5pt; margin: 16pt 0 6pt; }
+h3 { font-size: 11pt; margin: 12pt 0 4pt; }
+p { margin: 0 0 6pt; }
+ul, ol { margin: 0 0 7pt; padding-left: 16pt; }
+li { margin-bottom: 2.5pt; }
+li > ul, li > ol { margin: 3pt 0 3pt; }
+hr { border: none; border-top: 1px solid var(--line); margin: 12pt 0; }
+blockquote { background: var(--soft); border-left: 4pt solid var(--accent); border-radius: 6pt; margin: 0 0 12pt; padding: 8pt 12pt; }
+blockquote p:last-child { margin-bottom: 0; }
+table { width: 100%; border-collapse: collapse; margin: 5pt 0 9pt; font-size: 8.4pt; line-height: 1.38; }
+th { background: var(--accent); color: #fff; text-align: left; padding: 4pt 5pt; font-weight: 600; vertical-align: bottom; }
+td { border-bottom: 1px solid var(--line); padding: 4pt 5pt; vertical-align: top; }
+tr { break-inside: avoid; }
+tr:nth-child(even) td { background: #f7f9fb; }
+code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 8.2pt; background: #eef1f5; padding: 0 2.5pt; border-radius: 3pt; overflow-wrap: anywhere; }
+th code { background: rgba(255,255,255,.2); color: #fff; }
+pre { background: #f4f6f9; border: 1px solid var(--line); border-radius: 6pt; padding: 7pt 9pt; margin: 4pt 0 9pt; break-inside: avoid; }
+pre code { background: none; padding: 0; font-size: 7.6pt; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pie { font-size: 8.5pt; color: var(--muted); margin-top: 14pt; border-top: 1px solid var(--line); padding-top: 6pt; }
+</style></head>
+<body>
+<div class="band"><div class="kicker">Especificación para agentes de IA que programan</div><h1>Especificación técnica para replicar el Descargador y el Buscador de Jurisprudencia colombiana</h1></div>
+<div class="aviso"><b>Copia para leer o imprimir.</b> Este documento está escrito para la IA: a ella se le entrega el archivo <code>GUIA_REPLICACION_PARA_IA.md</code>, no este PDF. La guía para estudiantes explica cómo hacerlo.</div>
+<blockquote>
+<p><strong>Para quién es este documento.</strong> Lo lee un <strong>agente de IA que programa</strong> (Claude Code u otro equivalente que pueda ejecutar comandos, acceder a internet y usar git). Describe un proyecto que ya funcionó de punta a punta, en dos partes:</p>
+<ul>
+<li><strong>Parte I, el descargador</strong> (secciones 2 a 15): descargó <strong>39.644 sentencias de la Sala Laboral de la Corte Suprema de Justicia (2012–2026)</strong> y <strong>29.454 sentencias de la Corte Constitucional (1992–2026)</strong>, con texto completo, metadatos y clasificación por tema.</li>
+<li><strong>Parte II, el buscador</strong> (secciones 16 a 25): una app local para Windows que une esas sentencias en una sola base y permite buscar en el texto completo, analizar un caso con IA (precedentes análogos, temas jurídicos a resolver y argumentos) y construir líneas jurisprudenciales con el método de Diego López Medina, sobre una red de 1.173.493 citas entre sentencias.</li>
+</ul>
+<p>El objetivo es que construyas una versión <strong>adaptada a las necesidades de jurisprudencia del usuario que te entrega este archivo</strong>, aprovechando todo lo que ya se averiguó y evitando los errores que ya se cometieron.</p>
+<p><strong>Para quién no es.</strong> El usuario final suele ser abogado o abogada, no programador. No le pidas decisiones técnicas que puedas tomar tú; sí pregúntale las decisiones jurídicas y de uso (sección 1), y pídele que revise los resultados del análisis: es quien sabe si una sentencia fue bien leída.</p>
+</blockquote>
+<hr>
+<h2>0. Instrucciones para el agente (léelas antes de escribir código)</h2>
+<ol>
+<li><strong>No empieces a programar sin entrevistar al usuario.</strong> Haz las preguntas de la sección 1, en lenguaje no técnico, y espera las respuestas. Si el usuario no sabe algo, propón una opción por defecto razonable y explícale la consecuencia en una frase.</li>
+<li><strong>Explora la fuente antes de construir.</strong> Lo descrito aquí sobre las fuentes (secciones 4 y 5) se verificó entre septiembre y noviembre de 2026. Los sitios oficiales cambian. Antes de escribir el descargador completo, haz una prueba en vivo de cada endpoint que vayas a usar: unas pocas solicitudes, no un recorrido masivo. Si algo cambió, investígalo con el método de la sección 12 y avísale al usuario.</li>
+<li><strong>Prueba con una muestra pequeña antes del volumen.</strong> Primero entre 5 y 20 documentos de punta a punta (buscar → descargar → convertir → clasificar → guardar → indexar). Muéstrale al usuario 2 o 3 resultados y pregúntale si el formato y la clasificación le sirven. Solo entonces lanza la descarga masiva.</li>
+<li><strong>Cuenta el volumen antes de prometer tiempos.</strong> Consulta cuántos documentos hay por año y tipo (solo contar, sin descargar) y dale al usuario una estimación honesta de tiempo y espacio en disco antes de empezar (sección 13).</li>
+<li><strong>Persiste en git desde el principio</strong> (sección 3). El entorno donde corres probablemente es efímero. Todo lo que no esté subido a un repositorio remoto se puede perder sin aviso.</li>
+<li><strong>Sé respetuoso con los servidores públicos</strong>: una solicitud cada ~1,5 s, reintentos con espera exponencial y ninguna paralelización agresiva. Revisa <code>robots.txt</code>.</li>
+<li><strong>No pongas datos personales del usuario</strong> (correo, nombre, teléfono) en el <em>User-Agent</em> ni en ninguna solicitud a terceros. Usa un identificador genérico del programa (sección 4.7 y 5.3).</li>
+<li><strong>No uses una API de IA de pago para clasificar</strong> salvo que el usuario lo pida y confirme que tiene presupuesto. La versión de referencia clasifica con reglas de palabras clave y funciona bien (sección 8).</li>
+<li><strong>Informa en lenguaje sencillo.</strong> Cuando termines cada lote, di cuántos documentos van, si hubo errores y qué sigue. Si algo falla, explica qué pasó y si se perdió algo.</li>
+<li><strong>Construye primero el descargador y verifica los datos; después el buscador</strong> (Parte II), una función a la vez: base y búsqueda → instalador → conexión con la IA → casos → red de citas y líneas. Al cerrar cada función, dile al usuario qué debe probar y cómo.</li>
+<li><strong>En el buscador, la IA nunca lee una sentencia con el caso en la cabeza</strong>, y todo lo que afirma de una sentencia debe traer una cita literal que el programa verifica contra el texto (sección 16). Esta regla no es negociable: sin ella, la IA «acomoda» las sentencias a la pregunta.</li>
+<li><strong>Nunca le pidas al usuario una clave o contraseña por el chat.</strong> La clave de la IA se pega en la pantalla de Configuración del buscador y queda solo en su computador. Si tú necesitas una credencial, usa el mecanismo seguro de tu entorno.</li>
+</ol>
+<hr>
+<h2>1. Entrevista inicial: lo que debes preguntarle al usuario</h2>
+<p>Haz estas preguntas al comienzo, de a pocas, sin jerga. Debajo de cada una va el motivo, que es para ti y no tienes que repetirlo.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pregunta para el usuario</th>
+<th>Por qué importa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>¿De qué corte o cortes necesitas jurisprudencia? (Corte Constitucional, Corte Suprema —¿qué sala?—, Consejo de Estado, tribunales…)</td>
+<td>Define la fuente. Solo la CSJ y la CC están documentadas aquí; cualquier otra requiere fase de exploración (sección 12).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>¿Qué tipo de providencias? ¿Solo sentencias, o también autos?</td>
+<td>En la experiencia de referencia, los autos eran más de la mitad del volumen y el usuario los descartó por irrelevantes. Por defecto: solo sentencias.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>¿Qué rango de años?</td>
+<td>Determina volumen y tiempo. Ejemplo real: la Sala Laboral tiene ~5.000 sentencias por año en 2018–2021 y ~1.000 por año en 2012–2016.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>¿Qué área o temas te interesan? ¿Quieres que las sentencias se organicen por tema?</td>
+<td>Define la taxonomía de clasificación (sección 8). Si la fuente ya trae temas oficiales (la CC sí; la CSJ no), úsalos.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>¿Para qué vas a usar las sentencias? (buscar precedente, alimentar un asistente de IA, hacer fichas, análisis estadístico…)</td>
+<td>Define el formato de salida. Para IA: Markdown + JSON de metadatos (sección 7).</td>
+</tr>
+<tr>
+<td>6</td>
+<td>¿Necesitas el PDF o Word original, o basta con el texto?</td>
+<td>El original duplica el tiempo y el espacio. Por defecto: solo texto en Markdown, con el original opcional.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>¿Tienes cuenta de GitHub? ¿Quieres que los datos queden en un repositorio público o privado?</td>
+<td>Es la forma de que los datos sobrevivan al entorno efímero (sección 3). Las sentencias son públicas, pero el usuario decide.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>¿Tienes presupuesto para una API de IA (para clasificar o resumir), o prefieres que todo funcione gratis?</td>
+<td>Por defecto: sin IA de pago.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>¿Cada cuánto vas a necesitar actualizar la base?</td>
+<td>El programa se corre manualmente; se puede reenumerar los años recientes para traer solo lo nuevo.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>¿Quieres solo los datos, o también el buscador para consultarlos?</td>
+<td>Define si se construye la Parte II. Si los datos ya existen en el proyecto de referencia, quizá baste con el buscador.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>¿Quieres que el buscador analice casos y construya líneas con IA? ¿Tienes o puedes crear una cuenta prepago en DeepSeek?</td>
+<td>Sin IA el buscador busca, lee y arma la red de citas y el nicho de una línea. Con IA, además, hace fichas, compara hechos, propone temas y argumentos y ubica sentencias entre polos. La primera búsqueda de un caso usa unos 180.000 tokens.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>¿Quién lo va a usar: solo tú, o varias personas en la red de una oficina? ¿Tienen computador con Windows 10 u 11?</td>
+<td>Define el modo en red y el instalador. No hay contraseñas: el nombre de usuario separa el trabajo, no lo protege.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>En tus casos, ¿a qué partes sueles representar? (p. ej. trabajadora o empleadora; accionante o entidad)</td>
+<td>El análisis propone argumentos para una parte y anticipa los de la otra. En la referencia: trabajadora, empleadora o análisis neutral.</td>
+</tr>
+</tbody>
+</table>
+<p>Cierra la entrevista con un <strong>resumen de una sola pantalla</strong> («Esto es lo que voy a construir: …») y pide confirmación.</p>
+<hr>
+<h1 class="parte">Parte I — El descargador</h1>
+<hr>
+<h2>2. Qué construye el descargador (visión general)</h2>
+<p>Un programa de línea de comandos en Python que:</p>
+<ol>
+<li><strong>Enumera</strong> las providencias de una fuente oficial, año por año y tipo por tipo, guardando la lista para poder retomarla.</li>
+<li><strong>Descarga</strong> el texto completo de cada providencia y lo <strong>convierte a Markdown limpio</strong>.</li>
+<li><strong>Extrae metadatos</strong>: radicado, corte, sala, tipo, año, fecha, magistrado ponente, normas citadas y URL o ruta de origen.</li>
+<li><strong>Clasifica</strong> cada providencia en área → tema → subtema, con la taxonomía oficial de la fuente si existe o con reglas de palabras clave si no.</li>
+<li><strong>Guarda</strong> cada providencia como dos archivos (<code>&lt;RADICADO&gt;.md</code> y <code>&lt;RADICADO&gt;_metadata.json</code>) en carpetas <code>corte/nivel2/tema/subtema/</code>.</li>
+<li><strong>Indexa</strong> todo en una base SQLite local con búsqueda de texto completo (FTS5). El índice es derivado y se reconstruye a partir de los archivos.</li>
+<li><strong>Sube</strong> los archivos a GitHub por lotes, para que no se pierdan.</li>
+</ol>
+<p>Diagrama del flujo:</p>
+<pre><code>Fuente oficial ──► enumerar (lista guardada) ──► por cada radicado nuevo:
+   (API / buscador)                                 descargar texto ─► Markdown
+                                                    metadatos + clasificación
+                                                    escribir .md + .json
+                                                    registrar en SQLite (commit inmediato)
+                       cada tanda de ≤25 min ──► git add/commit/push
+</code></pre>
+<p>El resultado alimenta el buscador de la Parte II, que lee solo los <code>.md</code> y <code>.json</code> (nunca el índice SQLite del descargador ni las rutas de carpeta).</p>
+<hr>
+<h2>3. Entorno de ejecución: restricciones reales y cómo diseñar para ellas</h2>
+<p>Estas restricciones se encontraron en la práctica, en Claude Code en la web. Diseña para ellas aunque tu entorno parezca más permisivo.</p>
+<table>
+<thead>
+<tr>
+<th>Restricción</th>
+<th>Qué pasó en el proyecto de referencia</th>
+<th>Cómo diseñar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Contenedor efímero</strong></td>
+<td>El contenedor se reinició varias veces sin aviso. Una vez se recreó desde cero: se perdieron las dependencias instaladas, los clones de repositorios, los índices y los scripts auxiliares.</td>
+<td>Los archivos de datos se suben a git <strong>después de cada tanda</strong>. El índice SQLite se reconstruye solo si falta. Todo debe poder retomarse con el mismo comando.</td>
+</tr>
+<tr>
+<td><strong>Límite de ~30 min para tareas en segundo plano</strong></td>
+<td>Una descarga de varias horas fue cortada a los 30 min.</td>
+<td>Opción <code>--max-minutos N</code> (usa 25): el programa se detiene ordenadamente antes del límite, guarda el avance y termina el log con <code>ESTADO: COMPLETO</code> o <code>ESTADO: INCOMPLETO</code>. Se relanza el mismo comando hasta que diga COMPLETO.</td>
+</tr>
+<tr>
+<td><strong>GitHub rechaza archivos de más de 100 MB</strong></td>
+<td>El índice SQLite llegó a 98 MB con dos años de datos y habría bloqueado el siguiente <code>push</code>.</td>
+<td>El índice <strong>no se sube a git</strong> (<code>.gitignore</code>). Solo se suben <code>.md</code> y <code>.json</code>, que son la fuente de verdad. Comando <code>--reconstruir-indice</code>.</td>
+</tr>
+<tr>
+<td><strong>Espacio en disco limitado (~30 GB)</strong></td>
+<td>Con PDF originales, el volumen estimado (~40 GB) no cabía.</td>
+<td>Por defecto solo Markdown + JSON (~50–90 KB por providencia). Original opcional (<code>--con-original</code>).</td>
+</tr>
+<tr>
+<td><strong>GitHub muestra máximo 1.000 archivos por carpeta en la web</strong></td>
+<td>Algunas carpetas de subtema llegaron a 14.000 archivos.</td>
+<td>No afecta a git ni a la app, pero avísale al usuario. Para buscar en la web de GitHub: tecla <code>t</code> y el radicado.</td>
+</tr>
+<tr>
+<td><strong>Repositorio grande</strong></td>
+<td>Se recomienda mantener cada repositorio por debajo de unos pocos GB.</td>
+<td>Corpus grandes (p. ej. la CC completa, 2,6 GB en disco) en un <strong>repositorio de datos aparte</strong>, rama propia.</td>
+</tr>
+<tr>
+<td><strong>Historial de git</strong></td>
+<td>Al borrar los autos, seguían ocupando espacio en el historial.</td>
+<td>Borrar del historial exige reescribirlo (squash + <code>push --force-with-lease</code>), y solo con autorización expresa del usuario. Mejor decidir el alcance (autos sí o no) <strong>antes</strong> de descargar.</td>
+</tr>
+</tbody>
+</table>
+<h3>3.1 Rutina de trabajo por tanda (obligatoria)</h3>
+<pre><code class="language-bash"># 1. Lanzar una tanda en segundo plano, con límite de tiempo
+python main.py --anio 2020-2012 --max-minutos 25
+# 2. Al terminar: revisar errores en el log y confirmar que no hay PDF ni sqlite en el stage
+git add jurisprudencia/ estado_enumeracion/
+git commit -m &quot;Punto de control: sentencias de &lt;corte&gt; &lt;años&gt; (+N)&quot;
+git push -u origin &lt;rama&gt;
+# 3. Relanzar el mismo comando hasta que el log diga ESTADO: COMPLETO
+</code></pre>
+<p>Crea un script auxiliar (fuera del repo) que haga el paso 2 y reporte el total; lo usarás decenas de veces.</p>
+<h3>3.2 Recuperación tras un reinicio del contenedor</h3>
+<ol>
+<li><code>git fetch</code> y alinear la rama local con la remota (<code>git merge --ff-only origin/&lt;rama&gt;</code>).</li>
+<li>Reinstalar dependencias con el <strong>mismo intérprete</strong> que ejecuta el programa: <code>python3 -m pip install -r requirements.txt</code>. Ojo: <code>pip3</code> puede apuntar a otra versión de Python.</li>
+<li>Volver a clonar los repositorios de datos aparte, en la rama correcta.</li>
+<li>Relanzar: el programa reconstruye el índice SQLite si no existe y salta lo ya descargado.</li>
+</ol>
+<hr>
+<h2>4. Fuente 1: Corte Suprema de Justicia (API GraphQL no documentada)</h2>
+<h3>4.1 Cómo se descubrió</h3>
+<ul>
+<li>Buscador público: <code>https://consultaprovidencias.cortesuprema.gov.co/</code> (SPA en React). El HTML solo trae <code>&lt;div id="app"&gt;</code> y <code>/bundle.js</code>, así que no se puede raspar con <code>requests</code> + BeautifulSoup.</li>
+<li>Descargando <code>bundle.js</code> y buscando URLs (<code>grep -oE "https?://..."</code>) aparece el backend: <strong><code>https://consultaprovidenciasbk.cortesuprema.gov.co</code></strong>, con las rutas <code>/api</code> (GraphQL), <code>/downloadFile</code>, <code>/fileExists</code>, <code>/filters</code> y <code>/accessLog</code>.</li>
+<li>Las consultas GraphQL están escritas como <em>template strings</em> dentro del bundle. No hay variables GraphQL: el valor se interpola directamente en la consulta, así que <strong>escapa</strong> <code>\</code>, <code>"</code> y saltos de línea.</li>
+<li>No requiere autenticación ni tiene captcha. <code>robots.txt</code> no existe en el subdominio (la SPA devuelve <code>index.html</code> para cualquier ruta).</li>
+</ul>
+<h3>4.2 Búsqueda: <code>getSearchResult</code></h3>
+<p><code>POST https://consultaprovidenciasbk.cortesuprema.gov.co/api</code> con <code>Content-Type: application/json</code> y cuerpo <code>{"query": "&lt;consulta&gt;"}</code>:</p>
+<pre><code class="language-graphql">{
+  getSearchResult(searchQuery:{
+    query: &quot;de&quot;              # texto obligatorio (ver 4.4)
+    typeOfQuery: &quot;LABORAL&quot;   # sala
+    start: 0                 # desplazamiento; 10 resultados por página
+    isExact: false
+    magistrate: &quot;&quot;
+    year: &quot;2024&quot;
+    autoSentencia: &quot;SENTENCIA&quot;   # &quot;SENTENCIA&quot; | &quot;AUTO&quot; | &quot;&quot; (ambos)
+    order: &quot;NEW_FIRST&quot;           # &quot;NEW_FIRST&quot; | &quot;OLD_FIRST&quot; | &quot;&quot;
+    roomTutelas: &quot;&quot;
+    addedQueries: []
+  }) {
+    searchResults { title id ano fechaCreacion autoSentencia doctor leyesOArticulos fiveParaphraseResult onlinePath }
+    numOfResults
+  }
+}
+</code></pre>
+<p><strong>Valores de <code>typeOfQuery</code> verificados en vivo (noviembre de 2026, año 2024, solo sentencias):</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>typeOfQuery</code></th>
+<th>Resultado</th>
+<th>Estructura del <code>id</code> (ruta interna)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LABORAL</code></td>
+<td>✅ 7.272 resultados en bruto</td>
+<td><code>/var/www/html/Index/LABORAL/{PERMANENTE\|DESCONGESTION}/2024/Dr. X/Sentencias/SL2981-2024.pdf</code></td>
+</tr>
+<tr>
+<td><code>CIVIL</code></td>
+<td>✅ 216</td>
+<td><code>/Index/CIVIL/2024/Dr. X/12.- Diciembre/Sentencias/SC3…</code> (incluye carpeta de mes)</td>
+</tr>
+<tr>
+<td><code>PENAL</code></td>
+<td>✅ 806</td>
+<td><code>/Index/PENAL/2024/Dr. X/Sentencia/SP918-2024(56228).docx</code> (el radicado incluye el número de proceso entre paréntesis)</td>
+</tr>
+<tr>
+<td><code>TUTELAS</code></td>
+<td>✅ 28.273</td>
+<td><code>/Index/TUTELAS/PENAL/2024/Reserva/Dr. X/Sentencias/STP…</code> (sub-sala en la ruta: CIVIL/LABORAL/PENAL)</td>
+</tr>
+<tr>
+<td><code>PLENA</code></td>
+<td>❌ devuelve <code>null</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Campos útiles:</strong> <code>title</code> (nombre del archivo, p. ej. <code>SL208-2026.pdf</code>), <code>id</code> (ruta interna, idéntica a <code>onlinePath</code>; es la clave para pedir el contenido), <code>ano</code> (año de la <strong>carpeta</strong>, no siempre correcto, ver 4.6), <code>fechaCreacion</code> (fecha del <strong>archivo</strong> en el servidor, <strong>no</strong> la fecha del fallo), <code>autoSentencia</code>, <code>doctor</code> (magistrado ponente), <code>leyesOArticulos</code> (normas citadas, extraídas por la Corte).</li>
+<li><strong>No hay tema ni subtema oficial</strong>: hay que clasificar por reglas (sección 8).</li>
+<li><strong>El filtro <code>roomTutelas</code> no separa sub-salas en <code>LABORAL</code></strong>: devuelve lo mismo con <code>PERMANENTE</code> y con <code>DESCONGESTION</code>. La sub-sala se deduce del <code>id</code> (<code>/LABORAL/DESCONGESTION/</code> o <code>/LABORAL/PERMANENTE/</code>). Para otras salas, inspecciona la estructura de rutas y deduce la sub-sala de la misma manera.</li>
+<li>La búsqueda vacía (<code>query: ""</code>) devuelve 0 resultados.</li>
+</ul>
+<h3>4.3 Texto completo: <code>getContentSearch</code></h3>
+<pre><code class="language-graphql">{
+  getContentSearch(previewDocument:{
+    id: &quot;&lt;id del resultado&gt;&quot;
+    room: &quot;LABORAL&quot;
+    text: &quot;de&quot;          # ¡OBLIGATORIO NO VACÍO! (ver abajo)
+  }) { contentText title onlinePath }
+}
+</code></pre>
+<ul>
+<li><code>contentText</code> es el <strong>texto completo ya extraído, en HTML</strong>: párrafos <code>&lt;p&gt;</code>, títulos <code>&lt;div class="centered-title"&gt;&lt;h2 class="tittle-document"&gt;…&lt;/h2&gt;&lt;/div&gt;</code> y resaltados <code>&lt;mark&gt;</code>. No hace falta procesar el PDF.</li>
+<li>⚠️ <strong>Con <code>text: ""</code> solo devuelve los títulos de sección</strong> (~350 caracteres). Con cualquier término (p. ej. <code>"de"</code>) devuelve el texto completo (~40.000 caracteres), pero envuelve cada coincidencia en <code>&lt;mark&gt;…&lt;/mark&gt;</code>. Hay que hacer <strong><code>unwrap()</code> de los <code>&lt;mark&gt;</code></strong> antes de convertir a Markdown.</li>
+<li>Conversión: BeautifulSoup → <code>mark.unwrap()</code> y <code>div.centered-title.unwrap()</code> → <code>markdownify(html, heading_style="ATX", bullets="-")</code> → colapsar espacios y saltos triples. Cada <code>&lt;p&gt;</code> es una línea del PDF, no un párrafo; es aceptable para RAG.</li>
+</ul>
+<h3>4.4 Enumeración: cómo listar «todas» las providencias de un año</h3>
+<p>No existe un modo «traer todo». La solución que funcionó:</p>
+<ul>
+<li><code>query: "de"</code> (aparece en prácticamente toda providencia en español), <code>year</code>, <code>autoSentencia</code>, y paginar <code>start = 0, 10, 20, …</code> mientras <code>start &lt; numOfResults</code>.</li>
+<li><code>numOfResults</code> cuenta <strong>archivos</strong>, no providencias: la misma providencia suele aparecer como <code>.pdf</code> y como <code>.doc</code>/<code>.docx</code>. <strong>Deduplica por radicado</strong> (título sin extensión) y <strong>prefiere la entrada <code>.pdf</code></strong>. En la práctica, de 2 a 4,5 resultados en bruto equivalen a una providencia.</li>
+<li><strong>Guarda el avance de la enumeración</strong> en un archivo (<code>estado_enumeracion/&lt;año&gt;-&lt;tipo&gt;-&lt;sala&gt;.json</code>, con <code>completa</code>, <code>siguiente_start</code>, <code>total</code> y <code>documentos</code>) cada 20 páginas, y súbelo a git. Enumerar un año grande toma 25–50 min (1.000–1.600 páginas × 1,5 s). Sin esto, cada tanda empezaría de cero.</li>
+<li>Una enumeración marcada <code>completa</code> no se repite. Para años recientes, en los que la Corte sigue publicando, ofrece <code>--reenumerar</code>.</li>
+</ul>
+<h3>4.5 Descarga del original: <code>/downloadFile</code></h3>
+<p><code>POST /downloadFile</code> con JSON <code>{"path": "&lt;id&gt;"}</code> devuelve el binario (PDF o Word). Es opcional (<code>--con-original</code>). Para documentos antiguos a veces da 404: el archivo ya no existe en el servidor aunque siga en el índice del buscador.</p>
+<h3>4.6 Particularidades de los datos (errores de la fuente)</h3>
+<ul>
+<li><strong>Año de carpeta equivocado</strong>: 100 sentencias de 2019 (p. ej. <code>SL1498-2019</code>) venían en la carpeta <code>2009</code>, así que <code>ano</code> = 2009. El sufijo del radicado es más confiable: cuando no coincida con <code>ano</code>, guarda el del radicado (y conserva el original en otro campo). La versión de referencia no lo corrigió, y el buscador muestra esas sentencias en 2009.</li>
+<li><strong>Duplicados entre sub-salas</strong>: un mismo radicado (p. ej. <code>AL7696-2024</code>) apareció en PERMANENTE y en DESCONGESTION. La clave única debe ser <code>(corte, radicado, sub_sala)</code>.</li>
+<li><strong>Autos con texto incompleto</strong>: muchos autos solo tienen publicada la constancia de notificación y ejecutoria (~600 caracteres) y no el texto del auto. Detéctalos (<code>"constancia de notificacion"</code> y longitud &lt; 1.500) y márcalos aparte. No se pueden recuperar por esta vía.</li>
+<li><strong>Timeouts esporádicos</strong> del backend (lecturas de 30 s, desconexiones del proxy): los reintentos con backoff los resolvieron siempre en el intento siguiente o en la tanda siguiente.</li>
+<li><strong>Publicación con retraso</strong>: en noviembre de 2026 el buscador tenía 1.390 sentencias laborales de 2025 y 43 de 2026, frente a ~2.900–5.000 de años anteriores. No es un error del descargador.</li>
+<li><strong>Prefijos de radicado</strong>: <code>SL</code> sentencia laboral, <code>AL</code> auto laboral, <code>SC</code> sentencia civil, <code>SP</code> sentencia penal, <code>STP</code>/<code>STC</code>/<code>STL</code> tutelas.</li>
+</ul>
+<h3>4.7 Parámetros de cortesía usados</h3>
+<p><code>User-Agent: DescargadorSentenciasCSJ/0.1 (uso academico/personal)</code> (sin datos personales). Pausa de 1,5 s entre solicitudes, 5 reintentos con backoff de 2, 4, 8 y 16 s ante errores de red, 429 o 5xx, y timeout de 30 s.</p>
+<h3>4.8 Rendimiento real</h3>
+<p>~830 sentencias por tanda de 25 min (1 solicitud por sentencia sin original). La Sala Laboral 2012–2026 (39.644 sentencias) tomó unas 50 tandas en total, incluidas las enumeraciones.</p>
+<hr>
+<h2>5. Fuente 2: Corte Constitucional (buscador de la Relatoría, HTML)</h2>
+<h3>5.1 Endpoints</h3>
+<p>Base: <code>https://www.corteconstitucional.gov.co/relatoria/buscador_new/index.php</code>. Es HTML plano, sin JavaScript necesario. <code>robots.txt</code> permite <code>/relatoria/</code>.</p>
+<p><strong>a) Enumeración por faceta tipo + año (<code>accion=searchByAggs</code>, POST form-urlencoded):</strong></p>
+<pre><code class="language-python">data = {
+    &quot;searchOption&quot;: &quot;texto&quot;, &quot;buscar_por&quot;: &quot;&quot;,
+    &quot;finicio&quot;: &quot;1992-01-01&quot;, &quot;ffin&quot;: f&quot;{anio}-12-31&quot;,
+    &quot;ver_formulario&quot;: &quot;si&quot;, &quot;volver_a&quot;: &quot;relatoria&quot;,
+    &quot;OrderbyOption&quot;: &quot;des__score&quot;,
+    &quot;cant_providencias&quot;: 5000, &quot;maxprov&quot;: 5000,
+    &quot;accion&quot;: &quot;searchByAggs&quot;,
+    &quot;aggs_prov_tipo[]&quot;: f&quot;prov_tipo|{ETIQUETA}|0&quot;,
+    &quot;aggs_prov_f_sentencia[]&quot;: f&quot;prov_f_sentencia|{anio}|0&quot;,
+}
+</code></pre>
+<ul>
+<li>Etiquetas exactas de <code>prov_tipo</code>: <code>Tutela</code>, <code>Constitucionalidad</code>, <code>Sentencia de unificación</code>, <code>Auto</code>.</li>
+<li>Una sola solicitud trae hasta <strong>5.000</strong> resultados (ningún año/tipo de sentencia supera ese tope; los autos de 2023 llegaron a 3.120).</li>
+<li>Resultados en <code>&lt;table id="tablet_results"&gt;&lt;tbody&gt;&lt;tr&gt;</code>: celda 0 con <code>&lt;input type="hidden" value="&lt;prov_id&gt;"&gt;</code> y <code>&lt;a title="Ver providencia" href=".../relatoria/2019/T-621-19.htm"&gt;T-621/19&lt;/a&gt;</code>; celda 1 con la fecha de la sentencia; celda 2 con <code>TEMA: … RESUMEN: …</code>; celda 3 con la fecha de publicación.</li>
+<li>El radicado se toma del nombre del archivo en el <code>href</code> (<code>T-621-19</code>, <code>SU418-19</code>, <code>C-447-92</code>).</li>
+<li>Para ver cuántos hay por tipo en un año: buscar solo con la faceta del año y leer el arreglo JavaScript <code>var AggsArray = [...]</code> del HTML (<code>"prov_tipo|Tutela|364|0"</code>).</li>
+</ul>
+<p><strong>b) Temas oficiales («titulaciones»):</strong> POST <code>{"prov_id": "&lt;id&gt;", "accion": "ver_titulacionesXIDprovidencia"}</code> → <code>&lt;table id="tablet_titulaciones"&gt;</code>, con filas <em>Tema (descriptor) | Subtema (restrictor)</em>. Una providencia puede tener muchas filas; se usó la <strong>primera</strong> como tema/subtema principal y se guardaron todas en el JSON.</p>
+<p><strong>c) Texto:</strong> GET al <code>href</code> <code>.htm</code>. Viene codificado en <code>windows-1252</code> (leer el <code>charset</code> del <code>&lt;meta&gt;</code>). Se quitan <code>script</code>, <code>style</code> y <code>head</code> y se pasa por <code>markdownify</code>. Las líneas partidas por el HTML de Word se unen por bloque.</p>
+<p><strong>d) Ficha de detalle (opcional, no usada):</strong> POST <code>{"prov_sentencia": "&lt;numero&gt;", "accion": "ver_modal_detalle_providencia"}</code> → expediente, fechas, ponentes, salvamentos y resuelve.</p>
+<h3>5.2 Particularidades verificadas</h3>
+<ul>
+<li><strong>Huecos en la numeración</strong>: p. ej. la T-017/19 no aparece en el buscador. Su <code>.htm</code> existe pero es una <strong>página genérica de ~8,6 KB</strong> sin contenido. Hay que detectarla (respuesta de &lt; 20 KB con &lt; 200 caracteres de texto) y omitirla. El buscador sí lista todo lo publicado.</li>
+<li><strong>Años sin sentencias de unificación</strong> en el buscador: 2004 y 1992 no tienen esa faceta. No es un error.</li>
+<li><strong>Sentencias recientes sin titulación</strong>: la Relatoría tarda en asignar temas; ~0,2% quedaron sin tema oficial.</li>
+<li><strong>Magistrado ponente</strong>: no hay campo estructurado en el listado. Se extrae del texto: (1) la etiqueta <code>Magistrado(a) Ponente:</code> / <code>Magistrado(a) sustanciador(a):</code>, tomando las palabras siguientes en mayúsculas o con mayúscula inicial y cortando en «Bogotá», «Aprobado», «Referencia», etc.; (2) en su defecto, la firma al final del texto (<code>NOMBRE EN MAYÚSCULAS</code> + <code>Magistrado Ponente|Presidente</code>). Así quedó sin identificar el ~10%, sobre todo en los años noventa. Es mejorable.</li>
+<li><strong>Normas citadas</strong>: regex <code>\b(Ley|Decreto(?:\s+Ley)?|Acto\s+Legislativo)\s+(\d{1,4})\s+de\s+(\d{4})\b</code>, deduplicadas y limitadas a 40.</li>
+<li><strong>Sala</strong>: tutela → Sala de Revisión; C y SU → Sala Plena; autos → «Sala Especial de Seguimiento» o «Revisión» según el encabezado.</li>
+<li><strong>«Exportar a Excel» está bloqueado</strong> por el cortafuegos del sitio (HTTP 500 «The URL you requested has been blocked»).</li>
+</ul>
+<h3>5.3 Reglas del cortafuegos (WAF) — críticas</h3>
+<ul>
+<li>El <em>User-Agent</em> <strong>debe empezar por un token de navegador</strong> (<code>Mozilla/5.0 (…)</code>) y <strong>no puede contener la subcadena <code>CCBot</code></strong>. Si no, responde HTTP 500. Valor que funcionó: <code>Mozilla/5.0 (compatible; DescargadorJurisprudencia/0.1; investigacion academica)</code>.</li>
+<li><strong>No repitas un mismo campo de formulario</strong> (p. ej. dos <code>aggs_prov_tipo[]</code> en una solicitud): bloquea por <em>parameter pollution</em>. Haz <strong>una consulta por cada combinación (tipo, año)</strong>.</li>
+</ul>
+<h3>5.4 Rendimiento real</h3>
+<p>~400 sentencias por tanda de 25 min (2 solicitudes cada una: <code>.htm</code> + titulaciones). Las 29.454 sentencias de 1992–2026 tomaron unas 75 tandas.</p>
+<hr>
+<h2>6. Algoritmo del pipeline (pseudocódigo)</h2>
+<pre><code class="language-text">ejecutar(anios, tipos, max_minutos, limite, reenumerar):
+    presupuesto = Presupuesto(max_minutos)           # lanza TiempoAgotado al vencer
+    si no existe indice.sqlite y hay *_metadata.json: reconstruir_indice()
+    inicializar esquema SQLite
+    para anio en anios:                              # admitir rangos descendentes &quot;2026-1992&quot;
+        para tipo en tipos:
+            lista = enumerar(anio, tipo)             # retoma o reutiliza estado_enumeracion/
+            para doc en lista:
+                si limite alcanzado: parar (INCOMPLETO)
+                presupuesto.verificar()
+                si (corte, radicado, sub_sala) ya está en el índice: saltar
+                try:
+                    texto_html = obtener_contenido(doc)
+                    markdown   = limpiar_y_convertir(texto_html)
+                    clasif     = clasificar(markdown, metadatos)      # o temas oficiales
+                    carpeta    = raiz/corte/nivel2/slug(tema)/slug(subtema)
+                    escribir &lt;RADICADO&gt;.md (encabezado + &quot;\n---\n\n&quot; + cuerpo)
+                    escribir &lt;RADICADO&gt;_metadata.json
+                    registrar en SQLite (+ FTS con rowid = id)
+                    conn.commit()                    # ¡inmediato, no al final!
+                except Exception: log y continuar
+    log &quot;ESTADO: COMPLETO&quot; o &quot;ESTADO: INCOMPLETO …&quot;
+</code></pre>
+<p>Puntos clave:</p>
+<ul>
+<li><strong>Commit de SQLite después de cada documento.</strong> La primera versión solo hacía commit al final, y una tanda cortada perdía el registro de todo lo descargado (los archivos quedaban huérfanos).</li>
+<li><strong>Un error en un documento no detiene la tanda</strong>: se registra y se sigue. La siguiente tanda lo reintenta, porque no quedó en el índice.</li>
+<li><strong><code>reconstruir_indice()</code></strong> borra el <code>.sqlite</code> y lo regenera desde los <code>.json</code> y <code>.md</code> (separando encabezado y cuerpo por la primera aparición de <code>"\n---\n\n"</code>). Tarda ~1 min por cada 30.000 documentos.</li>
+<li><strong><code>reclasificar()</code></strong> vuelve a aplicar las reglas a todo lo descargado sin consultar la fuente: mueve los archivos a la carpeta nueva, actualiza el JSON, el encabezado del <code>.md</code> y el índice, y borra las carpetas vacías.</li>
+</ul>
+<hr>
+<h2>7. Contrato de datos (formato común para todas las cortes)</h2>
+<p>Este formato permitió unificar la CSJ y la CC. <strong>Respétalo</strong>, aunque agregues campos propios, para que una app posterior pueda leer cualquier corte.</p>
+<h3>7.1 Estructura de carpetas</h3>
+<pre><code>jurisprudencia/
+  &lt;corte-slug&gt;/                 # corte-suprema-sala-laboral, corte-constitucional, ...
+    &lt;nivel-2-slug&gt;/             # sub-sala (CSJ) o área del derecho (CC)
+      &lt;tema-slug&gt;/
+        &lt;subtema-slug&gt;/
+          &lt;RADICADO&gt;.md
+          &lt;RADICADO&gt;_metadata.json
+  indice.sqlite                 # local, NO va a git
+estado_enumeracion/             # avance de enumeraciones, SÍ va a git
+</code></pre>
+<p>Slug: NFKD → ASCII, minúsculas, <code>[^a-z0-9]+</code> → <code>-</code>, sin guiones al borde, <strong>recortado a 60 caracteres</strong> (los descriptores oficiales de la CC superan los 200 caracteres y Windows limita la ruta a 260). La app <strong>nunca</strong> debe deducir datos de la ruta: todo va en el JSON.</p>
+<h3>7.2 <code>&lt;RADICADO&gt;_metadata.json</code> (UTF-8, <code>ensure_ascii=False</code>, indentado con 2 espacios)</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Tipo</th>
+<th>Notas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>radicado</code></td>
+<td>str</td>
+<td>Igual al nombre del archivo, sin espacios: <code>SL208-2026</code>, <code>T-388-19</code>, <code>SU418-19</code></td>
+</tr>
+<tr>
+<td><code>corte</code></td>
+<td>str</td>
+<td>Nombre exacto: <code>"Corte Suprema de Justicia"</code>, <code>"Corte Constitucional"</code></td>
+</tr>
+<tr>
+<td><code>sala</code></td>
+<td>str</td>
+<td>CSJ: <code>"LABORAL"</code>. CC: <code>"PLENA"</code>, <code>"REVISION"</code> o <code>"SEGUIMIENTO"</code></td>
+</tr>
+<tr>
+<td><code>sub_sala</code></td>
+<td>str</td>
+<td>CSJ: <code>"PERMANENTE"</code>/<code>"DESCONGESTION"</code>; si no aplica, igual a <code>sala</code>. <strong>Nunca vacío</strong> (forma parte de la clave única)</td>
+</tr>
+<tr>
+<td><code>tipo_providencia</code></td>
+<td>str</td>
+<td><code>"SENTENCIA"</code> o <code>"AUTO"</code></td>
+</tr>
+<tr>
+<td><code>ano</code></td>
+<td>int</td>
+<td>Año de la providencia según la fuente</td>
+</tr>
+<tr>
+<td><code>fecha_creacion</code></td>
+<td>str|null</td>
+<td>CSJ: fecha del archivo en el servidor (no la del fallo). CC: fecha de la sentencia</td>
+</tr>
+<tr>
+<td><code>magistrado_ponente</code></td>
+<td>str|null</td>
+<td></td>
+</tr>
+<tr>
+<td><code>area</code></td>
+<td>str</td>
+<td>Área del derecho; para lo laboral usa exactamente <code>"Derecho Laboral y Seguridad Social"</code></td>
+</tr>
+<tr>
+<td><code>tema</code>, <code>subtema</code></td>
+<td>str</td>
+<td><code>"Otros - Sin clasificar"</code> / <code>"Sin subtema"</code> cuando no hay</td>
+</tr>
+<tr>
+<td><code>puntaje_clasificacion</code></td>
+<td>int|null</td>
+<td>Coincidencias de palabras clave; <code>null</code> si el tema es oficial</td>
+</tr>
+<tr>
+<td><code>leyes_o_articulos</code></td>
+<td>list[str]</td>
+<td>Puede ser <code>[]</code></td>
+</tr>
+<tr>
+<td><code>doc_id_origen</code></td>
+<td>str</td>
+<td>Ruta interna (CSJ) o URL (CC)</td>
+</tr>
+<tr>
+<td><code>fecha_descarga</code></td>
+<td>str</td>
+<td>ISO 8601 UTC</td>
+</tr>
+<tr>
+<td><em>(opcionales CC)</em></td>
+<td></td>
+<td><code>fuente_clasificacion</code>, <code>fecha_providencia</code>, <code>fecha_publicacion</code>, <code>numero</code>, <code>tipo_cc</code>, <code>prov_id</code>, <code>tema_relatoria</code>, <code>resumen</code>, <code>titulaciones</code></td>
+</tr>
+</tbody>
+</table>
+<h3>7.3 <code>&lt;RADICADO&gt;.md</code></h3>
+<pre><code class="language-markdown"># SL208-2026
+
+- **Corte:** Corte Suprema de Justicia
+- **Sala:** Sala de Casación Laboral
+- **Magistrado ponente:** Dr. Juan Carlos Espeleta Sanchez
+- **Fecha:** 2026-04-28T12:58:21Z
+- **Tipo de providencia:** SENTENCIA
+- **Tema:** Pensiones
+- **Subtema:** Régimen de transición y RAIS/RPM
+- **Normas citadas:** Decreto 758 de 1990, Ley 100 de 1993
+
+---
+
+(texto completo en Markdown)
+</code></pre>
+<p>El separador <code>\n---\n\n</code> debe ser la <strong>primera</strong> aparición de esa secuencia en el archivo.</p>
+<h3>7.4 Índice SQLite (derivado, local)</h3>
+<pre><code class="language-sql">CREATE TABLE IF NOT EXISTS providencias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    corte TEXT NOT NULL, sala TEXT NOT NULL, sub_sala TEXT NOT NULL,
+    tipo_providencia TEXT, radicado TEXT NOT NULL, ano INTEGER,
+    fecha_creacion TEXT, magistrado_ponente TEXT, area TEXT, tema TEXT, subtema TEXT,
+    puntaje_clasificacion INTEGER, leyes_o_articulos TEXT,   -- JSON
+    doc_id_origen TEXT NOT NULL, ruta_markdown TEXT, ruta_original TEXT,
+    ruta_metadata TEXT, fecha_descarga TEXT NOT NULL,
+    UNIQUE (corte, radicado, sub_sala)
+);
+CREATE INDEX IF NOT EXISTS idx_providencias_tema ON providencias (tema, subtema);
+CREATE INDEX IF NOT EXISTS idx_providencias_ano ON providencias (ano);
+-- rowid de providencias_fts = providencias.id
+CREATE VIRTUAL TABLE IF NOT EXISTS providencias_fts USING fts5(
+    radicado, tema, subtema, texto_completo,
+    tokenize='unicode61 remove_diacritics 2'
+);
+</code></pre>
+<ul>
+<li>⚠️ <strong>No uses una tabla FTS «contentless» (<code>content=''</code>) sin fijar el <code>rowid</code></strong>: la primera versión lo hizo y la búsqueda devolvía coincidencias sin poder decir de qué providencia eran. Inserta con <code>rowid = providencias.id</code>.</li>
+<li><code>remove_diacritics 2</code> permite buscar <code>pension</code> y encontrar «pensión».</li>
+<li><code>sqlite3.connect(..., timeout=60)</code> y <code>PRAGMA journal_mode=WAL</code> (lectores concurrentes mientras se descarga).</li>
+<li>Para consultar por radicado, filtra también por <code>corte</code> (la clave única empieza por <code>corte</code>); si no, la consulta no usa el índice y es muy lenta.</li>
+</ul>
+<p>Consulta de ejemplo:</p>
+<pre><code class="language-sql">SELECT p.corte, p.radicado, p.tema, p.ruta_markdown
+FROM providencias_fts f JOIN providencias p ON p.id = f.rowid
+WHERE providencias_fts MATCH 'estabilidad reforzada' ORDER BY rank LIMIT 20;
+</code></pre>
+<hr>
+<h2>8. Clasificación</h2>
+<h3>8.1 Si la fuente trae temas oficiales (caso CC)</h3>
+<p>Úsalos tal cual para <code>tema</code>/<code>subtema</code> y guarda todas las titulaciones en el JSON. Agrega solo un <strong>nivel superior de área</strong>, asignado por reglas de palabras clave sobre las titulaciones, el TEMA y el RESUMEN. Busca <strong>palabras completas</strong> (<code>\bpos\b</code>), no subcadenas: con subcadenas, «pos» coincidía con «posible». Reglas de desempate: gana el área con más coincidencias; ante empate, la primera de la lista; sin coincidencias, <code>Control de Constitucionalidad Abstracto</code> si es tipo C y <code>Otros - Sin clasificar</code> en los demás casos.</p>
+<p>Áreas usadas en la CC: Derechos Fundamentales y Debido Proceso · Control de Constitucionalidad Abstracto · Derecho Laboral y Seguridad Social · Derecho de Familia y Derechos de Niños, Niñas y Adolescentes · Derecho Penal y Sistema Acusatorio · Derecho Administrativo y Función Pública · Derecho Constitucional Económico · Derechos Étnicos y Consulta Previa · Derecho a la Salud · Otros - Sin clasificar.</p>
+<h3>8.2 Si la fuente no trae temas (caso CSJ): reglas de palabras clave</h3>
+<ul>
+<li>Estructura de datos: <code>TAXONOMIA = {tema: {subtema: [frases clave]}}</code>. El texto y las frases se normalizan (minúsculas, sin tildes) y se cuentan las apariciones con <code>str.count</code> (más rápido que regex: ~4 ms por documento).</li>
+<li>Puntaje del tema = suma de sus subtemas, más un bono de +3 por norma citada asociada al tema (<code>NORMA_A_TEMA</code>, p. ej. <code>"ley 100 de 1993" → Pensiones</code>). Gana el tema con más puntos y, dentro de él, el subtema con más puntos.</li>
+<li><strong>Respaldo de «Trámite procesal»</strong>: si ningún tema de fondo coincide, se prueban subtemas procesales (deserción del recurso, desistimiento, conflictos de competencia, admisión/rechazo, nulidades, costas, aclaración/adición, recursos contra autos, sucesión procesal, impedimentos, transacción, acumulación, revisión, medidas cautelares). Es esencial si se descargan autos: sin él, el 15% de los autos quedaba sin clasificar; con él, el 0,1%.</li>
+<li>Si tampoco calza: «Texto incompleto en la fuente» (constancias de notificación) u «Otros - Sin clasificar».</li>
+<li>Resultado real en la Sala Laboral: solo 43 de 39.644 sentencias quedaron sin clasificar.</li>
+</ul>
+<p>Taxonomía laboral usada (temas y subtemas):</p>
+<ul>
+<li><strong>Contrato de Trabajo y Contrato Realidad:</strong> contrato realidad y subordinación; tipos de contrato y vinculación; contrato de trabajo (general).</li>
+<li><strong>Pensiones:</strong> vejez; invalidez; sobrevivientes; régimen de transición y RAIS/RPM.</li>
+<li><strong>Seguridad Social en Salud y Riesgos Laborales:</strong> salud (EPS); riesgos laborales/ARL.</li>
+<li><strong>Estabilidad Laboral Reforzada y Fuero:</strong> fuero de salud/debilidad manifiesta; fuero de maternidad; fuero sindical.</li>
+<li><strong>Terminación del Contrato, Despido e Indemnizaciones:</strong> sin justa causa; justa causa y terminación unilateral; renuncia.</li>
+<li><strong>Salario, Prestaciones Sociales e Indemnización Moratoria:</strong> salario y factores salariales; prestaciones sociales; indemnización moratoria.</li>
+<li><strong>Derecho Colectivo del Trabajo:</strong> laudos arbitrales y recurso de anulación; convenciones y pactos; sindicatos y negociación; huelga.</li>
+<li><strong>Prescripción y Caducidad.</strong></li>
+<li><strong>Aspectos Procesales del Recurso de Casación Laboral:</strong> técnica de casación; admisibilidad y procedencia.</li>
+</ul>
+<h3>8.3 Cómo construir la taxonomía para otra área</h3>
+<ol>
+<li>Pídele al usuario sus 8–12 temas principales y, por cada uno, 2–4 subtemas, <strong>con las expresiones que usarían los jueces</strong> (no términos académicos).</li>
+<li>Agrega las normas emblemáticas de cada tema (<code>NORMA_A_TEMA</code>).</li>
+<li>Descarga una muestra de ~50–100 documentos, clasifica y muéstrale al usuario el reparto y 5 ejemplos de «Otros». Ajusta las frases.</li>
+<li>Después de la descarga masiva, puedes ajustar las reglas y correr <code>--reclasificar</code> sin volver a descargar nada.</li>
+<li>Recuerda: las reglas fallan en los casos mixtos (se asigna el tema con más coincidencias). El usuario debe saber que la clasificación es orientativa.</li>
+</ol>
+<p>Puntos de partida sugeridos para otras áreas (valídalos con el usuario):</p>
+<ul>
+<li><strong>Familia / NNA:</strong> custodia y cuidado personal, alimentos, visitas, filiación/paternidad, adopción, divorcio y cesación de efectos civiles, unión marital y sociedad patrimonial, violencia intrafamiliar, restablecimiento de derechos (ICBF), sucesiones.</li>
+<li><strong>Civil / responsabilidad:</strong> responsabilidad contractual, extracontractual, médica, por actividades peligrosas; daño (material, moral, a la vida de relación); nexo causal; seguros; prescripción.</li>
+<li><strong>Inmobiliario:</strong> compraventa, promesa de contrato, arrendamiento, propiedad horizontal, posesión y prescripción adquisitiva, reivindicatorio, servidumbres, lesión enorme.</li>
+<li><strong>Administrativo:</strong> nulidad y restablecimiento, reparación directa, controversias contractuales, contratación estatal (licitación, liquidación, incumplimiento), carrera administrativa, responsabilidad del Estado.</li>
+<li><strong>Ambiental / tierras:</strong> licencias ambientales, consulta previa, restitución de tierras (Ley 1448 de 2011), baldíos, derecho al agua, áreas protegidas.</li>
+<li><strong>Migratorio:</strong> nacionalidad, PEP/PPT, expulsión, refugio, acceso a salud de migrantes, apatridia.</li>
+</ul>
+<h3>8.4 Clasificación con IA (solo si el usuario tiene presupuesto)</h3>
+<p>Puede mejorar los casos mixtos y extraer hechos, <em>ratio decidendi</em> y normas, pero cuesta por documento y puede equivocarse (confundir <em>obiter</em> con <em>ratio</em>). Si se usa: hazlo <strong>después</strong> de la descarga, como paso separado y reanudable; estima el costo con una muestra; guarda el resultado en campos nuevos del JSON (no reemplaces los de reglas); y deja claro que requiere verificación humana.</p>
+<p>En la versión de referencia la IA no clasifica el corpus: el buscador le pide <strong>fichas neutras</strong> solo de las sentencias que un caso o una línea necesitan, con citas literales que el programa verifica, y las guarda para reutilizarlas (sección 22). Es más barato y más controlable que procesar todo con IA.</p>
+<hr>
+<h2>9. Interfaz de línea de comandos (CLI)</h2>
+<pre><code class="language-bash">pip install -r requirements.txt            # requests, beautifulsoup4, markdownify
+python main.py --anio 2024 --limite 20     # prueba pequeña
+python main.py --anio 2015-2024            # rango (también descendente: 2024-2015)
+python main.py --anio 2024 --tipo SENTENCIA
+python main.py --anio 2020-2012 --max-minutos 25   # tandas que se detienen solas
+python main.py --anio 2026-2025 --reenumerar       # traer lo nuevo de años recientes
+python main.py --con-original              # también PDF/Word
+python main.py --reconstruir-indice        # regenerar SQLite desde los archivos
+python main.py --reclasificar              # reaplicar reglas sin descargar
+python main.py --corte constitucional --anio 2026-1992 --max-minutos 25
+</code></pre>
+<p>Opciones: <code>--corte</code>, <code>--anio</code>, <code>--tipo</code> (repetible), <code>--limite</code>, <code>--forzar</code>, <code>--con-original</code>, <code>--max-minutos</code>, <code>--reenumerar</code>, <code>--reclasificar</code>, <code>--reconstruir-indice</code> y <code>--verboso</code>. Por defecto <strong>no se descargan autos</strong> (se piden con <code>--tipo AUTO</code> o <code>--tipo A</code>).</p>
+<hr>
+<h2>10. Estructura de código de referencia</h2>
+<pre><code>main.py                       # agrega src/ al path y llama cli.main()
+requirements.txt
+src/csj_scraper/
+  config.py                   # URLs, User-Agent, pausas, salas, rutas
+  api_client.py               # GraphQL: search, get_full_content, download_file (+reintentos)
+  html_to_markdown.py         # unwrap &lt;mark&gt;, markdownify, limpieza
+  taxonomy.py                 # TAXONOMIA, TRAMITE_SUBTEMAS, NORMA_A_TEMA, clasificar()
+  db.py                       # esquema, conectar(), registrar_providencia(), FTS rowid=id
+  pipeline.py                 # Presupuesto, enumerar_radicados(), procesar_documento(),
+                              # ejecutar(), reconstruir_indice(), reclasificar()
+  utils.py                    # slugify, radicado_desde_titulo
+  cli.py                      # argparse; despacha a csj o cc
+src/cc_scraper/
+  config.py, cliente.py       # WAF-friendly UA, reintentos
+  relatoria.py                # searchByAggs, titulaciones, .htm → Markdown, ponente, normas
+  areas.py                    # reglas de área (palabra completa)
+  pipeline.py                 # mismo patrón; escribe en el repo de datos aparte
+docs/
+  ESPECIFICACION_UNIFICACION.md   # contrato de datos común
+.gitignore                    # *.pdf, *.doc(x), indice.sqlite*, estado_enumeracion/*.tmp
+</code></pre>
+<hr>
+<h2>11. Lecciones aprendidas: errores que no debes repetir</h2>
+<ol>
+<li><strong>Prometer tiempos sin contar.</strong> La primera estimación fue de horas; la real, decenas de horas. Cuenta primero (sección 13).</li>
+<li><strong>Guardar datos fuera de git</strong> en un entorno efímero.</li>
+<li><strong>Hacer commit en SQLite solo al final</strong> de la corrida.</li>
+<li><strong>Subir el índice SQLite</strong> a git (límite de 100 MB).</li>
+<li><strong>FTS contentless sin <code>rowid</code></strong> (sección 7.4).</li>
+<li><strong>Lanzar procesos con <code>nohup … &amp;</code></strong> dentro de una tarea en segundo plano: el sistema da la tarea por terminada al instante y no avisa al final. Lanza el comando directamente como tarea en segundo plano.</li>
+<li><strong>Clasificar con subcadenas</strong> en vez de palabras completas.</li>
+<li><strong>Llamar <code>getContentSearch</code> con <code>text</code> vacío</strong> (solo devuelve títulos).</li>
+<li><strong>Contar <code>numOfResults</code> como providencias</strong> (incluye duplicados .pdf/.doc).</li>
+<li><strong>Descargar primero y decidir el alcance después</strong>: borrar ~19.000 autos y reescribir el historial costó trabajo. Decide «¿autos sí o no?» en la entrevista.</li>
+<li><strong>Poner el correo del usuario en el User-Agent.</strong> No lo hagas.</li>
+<li><strong>Usar <code>pip3</code> sin verificar</strong> que corresponde al <code>python3</code> que ejecuta el programa.</li>
+<li><strong>Hacer consultas lentas al índice</strong> sin la columna inicial del índice único (<code>corte</code>).</li>
+</ol>
+<hr>
+<h2>12. Adaptar a una fuente nueva (Consejo de Estado, otras salas, tribunales)</h2>
+<p><strong>No está verificado</strong> en este proyecto: debes explorarlo. Método que funcionó:</p>
+<ol>
+<li><strong>Inspección</strong>: abre la página del buscador. Si el HTML trae los resultados, es raspable con <code>requests</code> + BeautifulSoup (como la CC). Si solo trae un <code>&lt;div id="app"&gt;</code> y un bundle JS, es una SPA: descarga el bundle y busca URLs de backend y textos de consultas (<code>grep -oE "https?://[^\"']+"</code>, <code>grep -o "query.\{0,300\}"</code>), como se hizo con la CSJ.</li>
+<li><strong>Prueba manual de 3 operaciones</strong>: (a) listar por año/tipo, (b) obtener el texto completo de un documento y (c) ver si hay temas o metadatos estructurados. Anota los parámetros exactos que funcionaron.</li>
+<li><strong>Mide</strong>: cuántos documentos hay por año, si hay tope de resultados por consulta y cómo paginar.</li>
+<li><strong>Revisa <code>robots.txt</code></strong> y si hay cortafuegos (respuestas 403/500 al cambiar el User-Agent o al repetir parámetros).</li>
+<li><strong>Escribe un informe corto para el usuario</strong>: «la fuente es viable / parcialmente viable / no viable, porque…», con el volumen y el tiempo estimados. Pide confirmación antes de construir.</li>
+<li>Si no hay una vía automatizable, alternativas: compilaciones PDF oficiales (gacetas), con el trabajo extra de separar providencias, o un navegador <em>headless</em> (Playwright) como último recurso.</li>
+</ol>
+<p><strong>Otras salas de la CSJ</strong>: la misma API sirve (<code>CIVIL</code>, <code>PENAL</code>, <code>TUTELAS</code>, sección 4.2). Ajusta la deducción de sub-sala y radicado a la estructura de rutas de cada sala: Civil trae carpeta de mes; Penal trae el número de proceso entre paréntesis en el nombre del archivo; Tutelas trae la sub-sala después de <code>TUTELAS/</code> y carpetas como <code>Reserva</code>. <strong>Tutelas es enorme</strong> (28.273 resultados en bruto solo en 2024): pregúntale al usuario si de verdad las necesita y de qué sub-sala.</p>
+<hr>
+<h2>13. Volumen y tiempos reales (para estimar)</h2>
+<p>Sala Laboral de la CSJ, solo sentencias (únicas tras deduplicar, según el año que trae la fuente):</p>
+<table>
+<thead>
+<tr>
+<th>Año</th>
+<th>Sentencias</th>
+<th>Año</th>
+<th>Sentencias</th>
+<th>Año</th>
+<th>Sentencias</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2012</td>
+<td>1.107</td>
+<td>2017</td>
+<td>3.060</td>
+<td>2022</td>
+<td>3.901</td>
+</tr>
+<tr>
+<td>2013</td>
+<td>851</td>
+<td>2018</td>
+<td>5.213</td>
+<td>2023</td>
+<td>3.113</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>1.138</td>
+<td>2019</td>
+<td>5.126 (+100 con año 2009)</td>
+<td>2024</td>
+<td>2.904</td>
+</tr>
+<tr>
+<td>2015</td>
+<td>906</td>
+<td>2020</td>
+<td>4.750</td>
+<td>2025</td>
+<td>1.390*</td>
+</tr>
+<tr>
+<td>2016</td>
+<td>1.013</td>
+<td>2021</td>
+<td>5.029</td>
+<td>2026</td>
+<td>43*</td>
+</tr>
+</tbody>
+</table>
+<p>* Publicación aún incompleta en noviembre de 2026. Nota: la lista del buscador de un año puede incluir providencias que la fuente asigna a otro año (la de 2021 trajo 6.552, de las cuales 1.523 ya venían en la de 2022). Por eso se deduplica por radicado y no por año.</p>
+<p>Corte Constitucional 1992–2026: 21.262 tutelas, 7.532 de constitucionalidad y 660 de unificación (~500–1.300 tutelas por año). Los autos (excluidos) sumaban otros ~8.500 solo entre 2022 y 2026.</p>
+<p>Espacio: ~45 KB por sentencia de la CSJ y ~90 KB por sentencia de la CC en Markdown + JSON. En GitHub se comprime a ~¼.</p>
+<p>Fórmula de estimación: <code>tiempo ≈ (páginas_de_enumeración + documentos × solicitudes_por_documento) × 1,5 s</code>.</p>
+<hr>
+<h2>14. Plan de construcción del descargador por fases (con criterios de aceptación)</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Entregable</th>
+<th>Criterio de aceptación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Entrevista</td>
+<td>Resumen confirmado por el usuario</td>
+<td>El usuario dijo «sí, eso»</td>
+</tr>
+<tr>
+<td>1. Exploración</td>
+<td>Informe de viabilidad de la fuente</td>
+<td>Las 3 operaciones (listar, texto, metadatos) funcionan en vivo</td>
+</tr>
+<tr>
+<td>2. Conteo</td>
+<td>Tabla de volumen por año y tipo + estimación de tiempo y espacio</td>
+<td>El usuario aprobó el alcance</td>
+</tr>
+<tr>
+<td>3. Esqueleto</td>
+<td>Repo con <code>.gitignore</code>, <code>requirements.txt</code>, módulos vacíos y README</td>
+<td>Se instala y <code>--help</code> funciona</td>
+</tr>
+<tr>
+<td>4. Muestra</td>
+<td>5–20 documentos de punta a punta</td>
+<td>El usuario revisó 2–3 <code>.md</code> y la clasificación</td>
+</tr>
+<tr>
+<td>5. Robustez</td>
+<td><code>--max-minutos</code>, enumeración guardada, commit inmediato, <code>--reconstruir-indice</code></td>
+<td>Una tanda cortada a propósito retoma sin perder nada</td>
+</tr>
+<tr>
+<td>6. Volumen</td>
+<td>Tandas + <code>push</code> tras cada una</td>
+<td>Log sin errores; conteo del índice = archivos en disco = listas de la fuente</td>
+</tr>
+<tr>
+<td>7. Verificación</td>
+<td>Informe final (totales por año/tema, sin clasificar, faltantes)</td>
+<td>0 faltantes frente a las listas guardadas</td>
+</tr>
+<tr>
+<td>8. Documentación</td>
+<td>README para el usuario no técnico</td>
+<td>Explica dónde están los datos y cómo actualizar</td>
+</tr>
+</tbody>
+</table>
+<h3>14.1 Verificación final (el script debe calcular esto)</h3>
+<ul>
+<li><code>COUNT(*)</code> del índice = número de <code>*_metadata.json</code> en disco = filas de la tabla FTS.</li>
+<li>Por cada lista en <code>estado_enumeracion/</code>: cuántos radicados no están en el índice (debe ser 0, salvo páginas genéricas o errores explicados).</li>
+<li>Reparto por año, tipo, sub-sala y tema; número de «Otros - Sin clasificar».</li>
+<li>Ningún <code>.pdf</code>, <code>.doc</code> ni <code>.sqlite</code> en git; ningún archivo de más de 100 MB.</li>
+</ul>
+<hr>
+<h2>15. Consideraciones jurídicas y éticas</h2>
+<ul>
+<li>Las sentencias son <strong>documentos públicos</strong>, pero pueden contener datos personales. Las tutelas sensibles suelen venir anonimizadas por la propia Corte; no intentes revertir esa anonimización. Si el usuario va a publicar el repositorio, recuérdale la Ley 1581 de 2012 (protección de datos personales).</li>
+<li>La clasificación por reglas y cualquier extracción con IA son <strong>orientativas</strong>: ninguna ficha o regla de decisión extraída automáticamente debe citarse en una actuación sin verificación humana del texto original.</li>
+<li>Respeta las condiciones de uso de cada sitio, el ritmo de solicitudes y <code>robots.txt</code>. Si un sitio bloquea el acceso automatizado, no intentes evadir el bloqueo: informa al usuario.</li>
+<li>Menciona siempre la fuente oficial y la fecha de descarga (<code>doc_id_origen</code>, <code>fecha_descarga</code>).</li>
+</ul>
+<hr>
+<h1 class="parte">Parte II — El buscador (app local)</h1>
+<h2>16. Qué es el buscador y qué principios lo sostienen</h2>
+<p>Una app que se instala en el computador del usuario (Windows 10 u 11 con instalador; Mac y Linux por comandos) y se usa desde el navegador en <code>http://localhost:8000</code>. Lee los <code>.md</code> y <code>.json</code> de la Parte I, los une en una sola base y ofrece tres pestañas: <strong>Buscador</strong>, <strong>Mis casos</strong> y <strong>Líneas</strong>, más <strong>Configuración</strong> (clave de la IA). Varias personas pueden usarla desde la red de una oficina.</p>
+<p>Principios de diseño. Respétalos aunque cambies todo lo demás:</p>
+<ol>
+<li><strong>Todo local.</strong> No hay servidores propios ni suscripciones. La base de sentencias y la red de citas son <strong>derivadas</strong> y se reconstruyen; el trabajo del usuario (casos, líneas, clave) vive en archivos aparte que ninguna actualización borra.</li>
+<li><strong>Dos capas.</strong> La <strong>capa determinista</strong> (sin IA, mismo resultado siempre) busca, extrae la red de citas, lee fechas, salas, ponentes y votos, calcula el peso de cada sala, el estado de una línea y la similitud de hechos, y <strong>comprueba cada cita literal</strong>. La <strong>capa interpretativa</strong> (IA) formula problemas, hace fichas, compara, ubica y argumenta, siempre bajo los controles de la primera.</li>
+<li><strong>La regla de oro.</strong> La IA <strong>nunca lee una sentencia con el caso en la cabeza</strong>: primero describe cada sentencia sin conocer el caso (ficha neutra) y solo después compara la ficha con el caso. Todo lo que afirma de una sentencia trae una cita literal que el programa busca en el texto. Motivo: en la primera versión la IA leía caso y sentencia a la vez y los «acomodaba» (marcaba como favorable una tutela negada, atribuía reglas que el fallo no decía, citaba sentencias que no había revisado).</li>
+<li><strong>Lo calculable lo calcula el programa</strong>, no la IA: similitud, peso de la sala, estado de la línea, cupos por corte, recencia.</li>
+<li><strong>La IA es opcional.</strong> Sin clave, todo lo determinista funciona y Mis casos y Líneas tienen un modo sin IA.</li>
+<li><strong>Usuario no técnico.</strong> Instalación con doble clic, mensajes de error en lenguaje sencillo y accionables, nada de consola salvo la ventana del servidor.</li>
+</ol>
+<h2>17. Arquitectura y archivos</h2>
+<p><strong>Stack:</strong> Python ≥ 3.10 (con FTS5 en su SQLite), FastAPI + uvicorn, SQLite, interfaz en HTML + CSS + JavaScript sin dependencias ni compilación (una sola página; el estado va en la URL: <code>vista</code>, <code>caso</code>, <code>linea</code>, <code>ver</code>, <code>q</code>, para que «atrás» y los enlaces funcionen), <code>markdown</code> para mostrar el texto, <code>python-docx</code> y <code>openpyxl</code> para exportar. La IA se llama por HTTP con <code>urllib</code>, sin SDK.</p>
+<pre><code>app/
+  config.py               rutas (BASE_DIR, datos/), fuentes (ZIP de GitHub) y puerto 8000
+  preparar_datos.py       lee los ZIP sin descomprimir -&gt; datos/jurisprudencia.sqlite
+  busqueda.py             consultas FTS5, filtros, facetas, fragmentos, radicados
+  texto.py                limpieza del texto (PDF de la CSJ, secciones, HTML seguro)
+  servidor.py             API (FastAPI) y páginas; documentación automática en /api/docs
+  ia.py                   conexión con DeepSeek y lector tolerante de JSON
+  fichas.py               fichas neutras con citas verificadas (caché)
+  precedentes.py          análisis de un caso (con IA o por palabras clave)
+  casos.py                usuarios, casos, análisis, guardadas, historial y líneas
+  informes.py             informe del caso en Markdown
+  citas.py                red de citas y votos particulares (sin IA)
+  lineas.py               líneas jurisprudenciales (López Medina)
+  exportar.py             línea a Word y Excel
+  instalar.py             pasos de instalación que corren con Python
+  actualizar_programa.py  actualiza solo app/ desde GitHub
+  web/                    index.html, app.js, casos.js, analisis.js, lineas.js, estilos.css
+  windows/                instalador y lanzadores .bat (+ ZIP del instalador)
+  requirements.txt        fastapi, uvicorn, markdown, python-docx, openpyxl
+tests/test_app.py
+</code></pre>
+<p><strong>Archivos en <code>datos/</code>:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Contenido</th>
+<th>¿Se puede regenerar?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jurisprudencia.sqlite</code></td>
+<td>Base unificada (metadatos, textos, índice)</td>
+<td>Sí (sección 18)</td>
+</tr>
+<tr>
+<td><code>citas.sqlite</code></td>
+<td>Red de citas</td>
+<td>Sí (sección 20)</td>
+</tr>
+<tr>
+<td><code>cache_ia.sqlite</code></td>
+<td>Fichas neutras ya pagadas</td>
+<td>Sí, pero cuesta dinero: consérvalo</td>
+</tr>
+<tr>
+<td><code>casos.sqlite</code></td>
+<td>Usuarios, casos, análisis, guardadas, historial, líneas</td>
+<td><strong>No: es el trabajo del usuario</strong></td>
+</tr>
+<tr>
+<td><code>configuracion_ia.json</code></td>
+<td>Clave y modelo de la IA</td>
+<td>No (la clave la pone el usuario)</td>
+</tr>
+<tr>
+<td><code>registro_ia.log</code></td>
+<td>Fallas de la IA para diagnóstico</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>API principal:</strong> <code>/api/estado</code>, <code>/api/buscar</code>, <code>/api/providencia/{id}</code> (+ <code>/md</code>); <code>/api/ia/estado</code>, <code>/api/ia/config</code> y <code>/api/ia/probar</code> (estas dos, <strong>solo desde el propio computador</strong>); <code>/api/usuarios</code>; <code>/api/casos</code> (CRUD), <code>/api/casos/{id}/analizar</code>, <code>/api/analisis/{id}</code>, <code>/api/casos/{id}/guardadas</code>, <code>/api/casos/{id}/informe</code>; <code>/api/citas/estado</code> y <code>/api/citas/construir</code>; <code>/api/lineas</code> (CRUD), <code>/api/lineas/{id}/construir</code>, <code>/api/lineas/{id}/word</code> y <code>/excel</code>. Los análisis y las líneas corren en hilos de fondo; la interfaz consulta el avance. Al arrancar, el servidor marca como interrumpidos los análisis que quedaron a medias.</p>
+<h2>18. Base unificada (<code>preparar_datos.py</code>)</h2>
+<ul>
+<li><strong>Fuente:</strong> el ZIP que GitHub genera para cada rama de datos (<code>https://codeload.github.com/&lt;repo&gt;/zip/refs/heads/&lt;rama&gt;</code>). Se lee <strong>sin descomprimir</strong> con <code>zipfile</code>, recorriendo los <code>*_metadata.json</code> y su <code>.md</code>. Así se evitan las rutas largas de Windows y se ahorra disco. Al terminar, los ZIP se borran.</li>
+<li><strong>Esquema:</strong></li>
+</ul>
+<pre><code class="language-sql">CREATE TABLE providencias (
+    id INTEGER PRIMARY KEY, corte TEXT NOT NULL, corte_clave TEXT NOT NULL,   -- 'cc' | 'csj'
+    sala TEXT, tipo TEXT, radicado TEXT NOT NULL, numero TEXT, ano INTEGER, fecha TEXT,
+    ponente TEXT, area TEXT, tema TEXT, subtema TEXT, normas TEXT, resumen TEXT,
+    titulaciones TEXT, radicacion TEXT, url_fuente TEXT, caracteres INTEGER
+);
+CREATE TABLE textos (id INTEGER PRIMARY KEY, md BLOB NOT NULL);   -- Markdown comprimido con zlib (nivel 6)
+CREATE VIRTUAL TABLE fts USING fts5(
+    radicado, ponente, temas, texto,
+    content='', tokenize='unicode61 remove_diacritics 2'          -- sin copia del texto; rowid = providencias.id
+);
+CREATE TABLE meta (clave TEXT PRIMARY KEY, valor TEXT);
+-- índices: (corte_clave, ano), ano, area, tema, tipo, ponente, radicado
+</code></pre>
+<ul>
+<li>El texto se guarda <strong>una sola vez</strong>, comprimido, y el índice FTS no lo copia (<code>content=''</code>, insertando con <code>rowid</code> = <code>providencias.id</code>). Con las 69.098 sentencias la base ocupa unos 2,9 GB y se arma en 10 a 20 minutos.</li>
+<li><strong>Fecha:</strong> en la CSJ, <code>fecha_creacion</code> es la fecha del archivo en el servidor, no la del fallo; extrae la fecha del texto («Bogotá, D. C., veinticinco (25) de marzo de dos mil tres») y usa la del JSON solo como respaldo.</li>
+<li><strong>Ponente:</strong> normaliza variantes del mismo nombre (con o sin «Dr./Dra.», mayúsculas, tildes): agrupa por una clave sin tildes ni títulos y muestra la forma más frecuente. Quita «Dr.», «Dra.», «Doctor(a)» al inicio.</li>
+<li><strong>Año:</strong> si el sufijo del radicado no coincide con <code>ano</code>, usa el del radicado (sección 4.6).</li>
+<li><strong>Radicación</strong> (número de proceso): extráela del texto; permite buscar una sentencia por su número de proceso además de por su radicado.</li>
+<li>Antes de construir, comprueba que el SQLite de Python trae FTS5 (<code>CREATE VIRTUAL TABLE t USING fts5(x)</code> en memoria); si no, pide instalar Python 3.12.</li>
+</ul>
+<h2>19. Búsqueda y lector</h2>
+<p><strong>Sintaxis para el usuario:</strong> palabras sueltas (deben aparecer todas), <code>"frase exacta"</code>, <code>-palabra</code> para excluir, <code>O</code> para alternativas (<code>fuero O estabilidad</code>), <code>pensiona*</code> por prefijo, tildes indiferentes, y un radicado (<code>T-760/08</code>, <code>SU-214/16</code>, <code>SL1234-2020</code>) para ir directo.</p>
+<p><strong>Traducción a FTS5</strong> (<code>a_consulta_fts</code>):</p>
+<ul>
+<li>Quita tildes y signos que FTS5 interpreta; cada palabra va entre comillas.</li>
+<li>Las alternativas con <code>O</code> se agrupan entre paréntesis y <strong>el AND debe ser explícito</strong>: <code>"pension" AND ("fuero" OR "estabilidad")</code>. Sin el AND, FTS5 da error de sintaxis. La primera versión descartaba esas consultas sin avisar; ahora toda consulta fallida se registra y se muestra.</li>
+<li>Las exclusiones van al final como <code>NOT "palabra"</code>; una consulta solo negativa no es válida.</li>
+<li>Orden: <code>bm25(fts, 10.0, 5.0, 3.0, 1.0)</code> (radicado, ponente, temas, texto) o por fecha.</li>
+</ul>
+<p><strong>Filtros y facetas:</strong> años (histograma clicable), corte, sala, tipo, tema y ponente; cada faceta se cuenta con los demás filtros aplicados. <strong>Fragmentos</strong> de unos 360 caracteres alrededor de los términos, con resaltado que ignora tildes.</p>
+<p><strong>Lector</strong> (<code>texto.py</code>):</p>
+<ul>
+<li>En la CSJ cada <code>&lt;p&gt;</code> del HTML de origen era una línea del PDF: <strong>reúne las líneas en párrafos</strong> y quita los encabezados de página que se repiten (p. ej. códigos de formato como «SCLAJPT-10 V.00»).</li>
+<li>Detecta los títulos de sección (ANTECEDENTES, CONSIDERACIONES, RESUELVE…) para armar un índice lateral.</li>
+<li>Al convertir a HTML, <strong>escapa <code>&lt;</code></strong> y elimina las imágenes Markdown que venían del Word de origen.</li>
+<li>Botones: copiar la cita, descargar <code>.md</code> (útil para pasar la sentencia a otra IA), buscar dentro del texto y guardar en un caso.</li>
+<li>CSS: <code>[hidden] { display: none !important; }</code>. Sin esto, un overlay con <code>display: flex</code> ignoraba el atributo <code>hidden</code> y tapaba la página.</li>
+</ul>
+<h2>20. Red de citas (<code>citas.py</code>, determinista)</h2>
+<p>Extrae del texto completo, <strong>notas al pie incluidas</strong>, cada sentencia citada y la normaliza al formato de radicado de la base.</p>
+<pre><code class="language-python">_ANO = r&quot;(?:de\s+|del\s+año\s+|/|-|–)\s*(\d{4}|\d{2})\b&quot;
+RE_CC = re.compile(r&quot;(?&lt;![A-Za-z])(SU|T|C)\s?[-–.‑]?\s?(\d{1,4})\s?([A-Ca-c])?\s*&quot; + _ANO)
+RE_CSJ = re.compile(r&quot;(?&lt;![A-Za-z])(SL|STL|AL|SP|STP|SC|STC)\s?(\d{1,6})\s?(?:-|–|\s+de\s+)\s?((?:19|20)\d{2})\b&quot;)
+RE_CSJ_ANTIGUA = re.compile(   # «CSJ SL, 25 mar. 2003, rad. 20026»
+    r&quot;(?:CSJ\s+(?:SL|AL)[,\s]+)?(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\.?\s+(?:de\s+)?((?:19|20)\d{2})&quot;
+    r&quot;[,\s]+rad(?:icaci[oó]n)?\.?\s*(?:n\.?\s*[°º]?\s*|No\.?\s*)?(\d{4,6})&quot;, re.I)
+RE_LLAMADA = re.compile(r&quot;\[\[(\d+)\]\]\(#_ftn(\d+)\)&quot;)      # llamada a nota en el Markdown de la CC
+RE_NOTA = re.compile(r&quot;\[\[(\d+)\]\]\(#_ftnref(\d+)\)&quot;)      # comienzo del texto de la nota
+</code></pre>
+<ul>
+<li>Normalización: <code>T-760 de 2008</code>, <code>T-760/08</code> → <code>T-760-08</code>; <code>SU-061 de 2023</code>, <code>SU.061/23</code> → <code>SU061-23</code>; letras (<code>T-999A-05</code>) se conservan. La forma antigua de la CSJ se guarda como <code>rad:NNNNN</code> y se resuelve contra los radicados antiguos de la base, que tienen la forma <code>NNNNN(dd-mm-aa)</code>.</li>
+<li>Cada cita registra si está <strong>en una nota</strong> (la cita de una nota se ubica en el lugar de su llamada) y <strong>en qué sección</strong> (antecedentes, consideraciones, decisión o salvamento), según los títulos detectados. Las citas que solo aparecen en antecedentes o en salvamentos pesan menos para una línea.</li>
+<li><strong>Votos particulares:</strong> detecta salvamentos y aclaraciones de voto («SALVAMENTO DE VOTO», «ACLARO EL VOTO»…) y quién los firma.</li>
+<li>Esquema (<code>datos/citas.sqlite</code>): <code>citas(origen_corte, origen_radicado, origen_ano, destino_corte, destino_radicado, veces, en_nota, en_consideraciones, en_antecedentes, en_salvamento)</code> con índices por origen y por destino.</li>
+<li>Funciones: <code>citadas_por</code> (hacia atrás), <code>que_la_citan</code> (hacia adelante), <code>resolver</code> (¿está en la base?) y <code>contexto</code> (el fragmento literal donde ocurre la cita).</li>
+<li>Con 69.098 sentencias salen 1.173.493 relaciones en unos 7 a 8 minutos. Se construye en la instalación y en cada actualización de sentencias, o desde la pestaña Líneas.</li>
+</ul>
+<h2>21. Conexión con la IA (<code>ia.py</code>)</h2>
+<ul>
+<li><strong>Proveedor de referencia:</strong> DeepSeek, API compatible con OpenAI (<code>https://api.deepseek.com/chat/completions</code>). Modelos: <code>deepseek-chat</code> (por defecto, rápido) y <code>deepseek-reasoner</code>. Variables opcionales: <code>DEEPSEEK_API_KEY</code>, <code>BUSCADOR_IA_MODELO</code>, <code>BUSCADOR_IA_URL</code> (sirve para otro proveedor compatible o para un servidor falso de pruebas).</li>
+<li><strong>Salida JSON:</strong> <code>response_format: {"type": "json_object"}</code>, <code>temperature</code> 0,1 y un mensaje de sistema que exige solo JSON válido.</li>
+<li><strong>Respuestas cortadas:</strong> si <code>finish_reason</code> es <code>length</code>, repite con más tokens (×2) hasta el tope del modelo (8.000 en <code>deepseek-chat</code>, 32.000 en el que razona); hasta 3 intentos; al final, intenta <strong>reparar</strong> el JSON cortado (cerrar cadenas, listas y objetos).</li>
+<li><strong>Lector tolerante</strong> (<code>leer_json</code>): quita marcas internas que a veces llegan en la respuesta (<code>&lt;|endoftext|&gt;</code>, <code>&lt;｜end▁of▁sentence｜&gt;</code>, bloques <code>&lt;think&gt;…&lt;/think&gt;</code>, cercas de código); normaliza comillas tipográficas y caracteres de control <strong>solo fuera de las cadenas</strong>; <code>json.loads(..., strict=False)</code>; acepta una lista en la raíz como <code>{"_lista": [...]}</code>; respaldo con <code>ast.literal_eval</code>. <strong>No aceptes un fragmento interno</strong> de un objeto cortado como si fuera la respuesta: repara el objeto completo o falla.</li>
+<li><strong>Errores:</strong> una excepción propia con un indicador de si el usuario puede hacer algo («La cuenta de DeepSeek no tiene saldo. Recárgala en platform.deepseek.com», «La clave no es válida»). Nunca muestres JSON ni trazas al usuario. Cada falla de lectura se anota en <code>datos/registro_ia.log</code> (motivo de fin, intento, primeros caracteres): fue la única forma de diagnosticar un error que solo ocurría en el computador de una oficina.</li>
+<li><strong>Prueba de conexión</strong> mínima (una respuesta corta) al guardar la clave; si hay respuesta, la conexión funciona.</li>
+<li><strong>Clave:</strong> se pega en Configuración y se guarda en <code>datos/configuracion_ia.json</code>. Los endpoints que la cambian o la prueban <strong>solo aceptan solicitudes desde 127.0.0.1</strong>; en modo red los demás usan la IA pero no ven ni cambian la clave.</li>
+<li>Paralelismo moderado (6 hilos) y conteo de tokens de entrada y salida por análisis, visible para el usuario.</li>
+<li><strong>Privacidad:</strong> a la IA se envían los hechos del caso y extractos de sentencias públicas, nunca la base completa. Advierte en la interfaz que no se escriban nombres, cédulas ni datos que identifiquen a las personas.</li>
+</ul>
+<h2>22. Casos y búsqueda de precedentes (<code>casos.py</code>, <code>fichas.py</code>, <code>precedentes.py</code>)</h2>
+<p><strong>Modelo de datos</strong> (<code>datos/casos.sqlite</code>): <code>usuarios</code> (solo nombre, sin contraseña), <code>casos</code> (título, hechos, pretensiones, parte representada, cortes, años, prioridad a recientes), <code>analisis</code> (estado, avance, resultado JSON, tokens), <code>guardadas</code> (por corte y radicado, con nota; también las descartadas), <code>historial</code> (quién hizo qué y cuándo) y <code>lineas</code>. Migra columnas nuevas con <code>ALTER TABLE</code> al arrancar, sin perder datos.</p>
+<p><strong>El análisis con IA, en seis pasos:</strong></p>
+<ol>
+<li><strong>Planteamiento.</strong> La IA lee el caso y devuelve el problema jurídico, de 3 a 8 hechos determinantes (sin nombres propios), los datos que faltan y podrían cambiar el análisis, y de 2 a 6 <strong>cuestiones</strong> que el caso debe resolver (C1…Cn, de la más determinante a la menos, incluidas las previas: prescripción, procedencia, legitimación, competencia, carga de la prueba). Cada cuestión trae 2 a 4 consultas de búsqueda en la sintaxis de la sección 19, una estrecha (hechos) y una amplia (la regla), con el vocabulario de cada corte.</li>
+<li><strong>Candidatas.</strong> Por cada cuestión y por cada corte se corren las consultas en la base local (30 resultados por consulta). Se reparten <strong>en ronda</strong>, con <strong>cupo propio por corte</strong> (sin esto, las tutelas de la CC desplazaban a la Sala Laboral) y por cuestión, hasta 40 candidatas (80 en búsqueda amplia). Se excluyen las descartadas por el usuario en ese caso. Con «prioridad a recientes», el puntaje se multiplica por <code>0.5 ** (antigüedad_en_años / 10)</code>.</li>
+<li><strong>Fichas neutras</strong> (sin el caso). Por cada candidata, un <strong>extracto amplio</strong> por secciones: hechos (hasta 5.000 caracteres), problema jurídico (1.200), análisis de la Corte (6.500, priorizando el «caso concreto») y decisión (2.500). En la CSJ primero se reúnen las líneas del PDF. La IA devuelve: hechos; resultado (<code>concede</code>, <code>niega</code>, <code>improcedente</code>, <code>casa</code>, <code>no_casa</code>, <code>exequible</code>…), a quién favorece y su cita literal; si decidió el fondo; y reglas con su papel (<code>ratio</code>, <code>reiteracion</code>, <code>obiter</code>) y su cita literal. Cada cita se <strong>verifica</strong> (ver abajo). La ficha se guarda en <code>cache_ia.sqlite</code> por (corte, radicado, versión) y se reutiliza en cualquier caso.</li>
+<li><strong>Comparación</strong> (lotes de 5 fichas). Con la ficha, no con el texto crudo, la IA confronta cada hecho determinante del caso: <code>coincide</code>, <code>difiere</code> o <code>no_consta</code>, con una nota; indica qué cuestiones resuelve la sentencia y una pertinencia de 0 a 100 con criterios escritos en el prompt (si no decide el fondo, máximo 40; una regla de reiteración u obiter no justifica más de 59). <strong>No puede cambiar el resultado ni las reglas de la ficha.</strong> La similitud la calcula el programa: <code>round(10 × (coinciden − 0,25 × difieren) / n_hechos)</code>, acotada de 0 a 10. Se muestran como precedentes las de pertinencia ≥ 40.</li>
+<li><strong>Por cuestión</strong> (hasta 8 precedentes cada una): qué dice la jurisprudencia encontrada, argumentos para la parte representada con su apoyo, la objeción previsible, lo que alegará la contraparte, lo que hay que verificar en el expediente y los vacíos. Solo puede citar radicados de la lista.</li>
+<li><strong>Revisión crítica:</strong> una pasada por tema (¿algún argumento perjudica a la propia parte?, ¿se atribuye a una sentencia algo que su ficha no dice?) y otra de coherencia global (¿una tesis que ayuda en una cuestión hace caer otra?).</li>
+</ol>
+<p><strong>Verificación de citas</strong> (<code>Verificador</code>): normaliza texto y cita (minúsculas, sin tildes, solo letras y números); parte la cita en segmentos por elipsis (<code>...</code>, <code>[…]</code>); cada segmento de 4 o más palabras debe estar <strong>literal</strong> en la sentencia o compartir al menos el <strong>85 %</strong> de sus fragmentos de 4 palabras; en total, al menos 6 palabras comprobadas. La interfaz muestra ✓ con enlace al pasaje («ver en el texto») o ⚠.</p>
+<p><strong>Citas fuera de lista:</strong> en los textos de la IA, todo <code>[radicado]</code> que no esté entre las sentencias revisadas se marca en rojo como no verificado. Usa una expresión que reconozca solo radicados (<code>T-760-08</code>, <code>SU061-23</code>, <code>SL1234-2020</code>, radicados antiguos de 5 o 6 dígitos): la primera versión marcaba «[art. 26]» como sentencia.</p>
+<p><strong>Sin IA:</strong> palabras clave del caso (frecuentes en el caso, no demasiado comunes en la base) → misma búsqueda con cupos → orden por coincidencia, sin explicaciones.</p>
+<p><strong>Lo demás:</strong> guardar en el caso con notas o marcar «No sirve» (no vuelve a aparecer en ese caso); informe en Markdown (hechos, temas, argumentos y precedentes con su cita verificada; nombre de archivo sin tildes); historial.</p>
+<p><strong>Prompts:</strong> mensaje de sistema de relator neutral («no interpretas a favor de nadie, no completas lo que el texto no dice, copias las citas literalmente»); esquema JSON explícito con valores permitidos; reglas escritas para cada puntaje; prohibición de citar fuera de la lista. Valida y depura cada respuesta (valores fuera del conjunto permitido → <code>otro</code>; listas vacías; textos demasiado largos).</p>
+<h2>23. Líneas jurisprudenciales (<code>lineas.py</code>, <code>exportar.py</code>)</h2>
+<p>Sigue el método de López Medina, con <strong>una línea por corte</strong> y los puntos de contacto entre ellas.</p>
+<ol>
+<li><strong>Entrada:</strong> un problema jurídico en texto, o el radicado de una sentencia (<code>T-076-24</code>, <code>SU-061 de 2023</code>, <code>SL1152-2023</code>), que pasa a ser el punto arquimédico de su corte.</li>
+<li><strong>Planteamiento</strong> (el usuario lo ajusta antes de construir): problema en términos fácticos, <strong>polo A</strong> y <strong>polo B</strong> (las dos respuestas extremas), patrón fáctico, consultas y <strong>punto arquimédico de cada corte</strong> (la sentencia más reciente con el mismo patrón, elegida por la IA entre 12 candidatas por corte). Sin IA: en la CC se buscan frases de tema de las titulaciones; en la CSJ, términos de frecuencia media del análisis de la Corte (palabras que aparecen en al menos ~150 sentencias pero no en casi todas).</li>
+<li><strong>Nicho citacional</strong> (determinista, por corte): nivel 1 = todo lo que cita el punto arquimédico y está en la base; niveles siguientes = solo lo que citan <strong>al menos dos</strong> sentencias del nicho (máximo 25 por nivel). Las más citadas son los <strong>puntos nodales</strong>. Las citadas que no están en la base se listan aparte («citadas, no están en la base»).</li>
+<li><strong>Prospectiva:</strong> sentencias posteriores que citan al punto arquimédico o a los nodales (sin contar las citas que solo aparecen en salvamentos), hasta 12.</li>
+<li><strong>Selección:</strong> 30 sentencias (60 en modo amplio), con <strong>cupo por corte en ronda</strong> (una prueba dio 26 de la CC contra 4 de la CSJ sin cupo).</li>
+<li><strong>Ubicación</strong> (IA, lotes de 5, sobre fichas neutras): posición de 1 (polo A) a 5 (polo B) o «no aborda», el apartado, una <strong>cita literal verificada</strong>, cómo usa a las demás sentencias de la línea (fundamento, reiteración, mención, distinción, apartamiento) y la marca <strong>«no fija línea»</strong> cuando decidió por técnica de casación, razones procesales o hechos particulares y su doctrina aparece solo de paso.</li>
+<li><strong>Clasificación y balance</strong> (IA, citando solo sentencias de la línea): fundadora, hito (consolidadora, modificadora o reconceptualizadora), confirmadora; doctrina vigente, evolución de subreglas, vacíos, sentencia dominante; relación entre las cortes y subregla de derecho.</li>
+<li><strong>Diagnóstico determinista:</strong><ul>
+<li><strong>Peso de la sala:</strong> CC: SU y C = Sala Plena; T = Sala de Revisión, subordinada a las SU. CSJ: Sala de Casación Laboral permanente = fija y cambia la jurisprudencia; <strong>Salas de Descongestión = la aplican pero no pueden cambiarla (Ley 1781 de 2016)</strong>: si la IA clasifica una de ellas como hito modificadora, el programa la baja a confirmadora.</li>
+<li><strong>Estado de la línea</strong> (sin las que «no fijan línea»; ventana de 5 años contados desde la sentencia más reciente; posiciones 1–2 = lado A, 4–5 = lado B): <em>insuficiente</em> (menos de 2 ubicadas), <em>en tensión</em> (en la ventana hay sentencias en ambos lados), <em>cambio reciente</em> (la mayoría de la ventana está del lado opuesto a la mayoría anterior), <em>pacífica</em> (en los demás casos).</li>
+<li><strong>Puntos de contacto:</strong> los pasajes literales en que una corte cita a la otra, notas al pie incluidas.</li>
+</ul>
+</li>
+<li><strong>Pantalla:</strong> estado de cada línea con la fecha de la última sentencia, gráfico tiempo contra posición (forma del punto según la clasificación, relleno según el peso), tabla al estilo López Medina, balance, nicho, prospectiva, contactos y la ficha de cada sentencia con su cita (✓/⚠) y sus votos particulares.</li>
+<li><strong>Exportación:</strong> Word (carta, márgenes de 2,5 cm, Arial 11, apartados del método, gráfico como tabla «Polo A | 1 2 3 4 5 | Polo B») y Excel (hojas «Matriz», «Citas» y «Gráfico»). Nombres de archivo solo con ASCII. Si el usuario tiene un formato propio de ficha o de línea, pídeselo y úsalo.</li>
+</ol>
+<h2>24. Instalación, uso en red y actualización (Windows)</h2>
+<ul>
+<li><strong>Distribución:</strong> un ZIP pequeño con <code>instalar_buscador.bat</code>. <strong>No distribuyas el <code>.bat</code> suelto</strong>: si se guarda desde el navegador con Ctrl + S queda como <code>.txt</code> y al abrirlo solo aparece el Bloc de notas. El usuario descarga el ZIP, «Extraer todo» y doble clic; si Windows avisa «Windows protegió su PC»: Más información → Ejecutar de todas formas.</li>
+<li><strong>Los <code>.bat</code> deben tener finales de línea CRLF</strong> (<code>.gitattributes</code> con <code>*.bat -text</code> para que git no los cambie), <code>chcp 65001</code> al inicio y mensajes sin tildes.</li>
+<li><strong>Pasos del instalador:</strong><ol>
+<li>Python ≥ 3.10 (<code>py -3</code> o <code>python</code>); si falta, <code>winget install -e --id Python.Python.3.12 --scope user</code>, sin pedir permisos de administrador.</li>
+<li>Descarga el ZIP del código con <code>curl.exe</code> desde codeload y extrae <strong>solo</strong> la carpeta <code>app/</code>.</li>
+<li>Crea un entorno virtual (<code>.venv</code>) e instala <code>app/requirements.txt</code>.</li>
+<li><code>python -m app.instalar</code>: verifica FTS5, copia los lanzadores, crea el acceso directo en el escritorio (PowerShell + <code>WScript.Shell</code>), descarga los ZIP de datos, arma la base (sección 18), borra los ZIP y arma la red de citas (sección 20).</li>
+</ol>
+</li>
+<li><strong>Carpeta corta:</strong> <code>%USERPROFILE%\BuscadorJurisprudencia</code> (Windows limita las rutas a 260 caracteres). Necesita unos 5 GB libres durante la instalación y luego ocupa unos 3 GB; tarda entre 15 y 30 minutos, más unos 8 de la red de citas.</li>
+<li><strong>Lanzadores:</strong> <code>iniciar.bat</code> (servidor en 127.0.0.1:8000 y abre el navegador; se cierra cerrando la ventana), <code>iniciar_en_red.bat</code> (escucha en la red local y muestra la dirección, p. ej. <code>http://192.168.1.20:8000</code>; el Firewall de Windows debe permitirlo solo en <strong>redes privadas</strong>).</li>
+<li><strong>Actualizar sentencias:</strong> <code>actualizar.bat</code> vuelve a bajar código y datos y reconstruye la base y la red de citas (30 a 45 minutos). Nunca toca <code>casos.sqlite</code>, <code>cache_ia.sqlite</code> ni la configuración.</li>
+<li><strong>Actualizar solo el programa:</strong> <code>actualizar_programa.bat</code> → <code>app/actualizar_programa.py</code>, menos de un minuto: pide a la API de GitHub el último commit de la rama, lista los archivos de <code>app/</code> <strong>en ese commit exacto</strong> (para no mezclar versiones), compara la huella SHA-1 de git de cada archivo local (<code>sha1(b"blob &lt;tamaño&gt;\0" + contenido)</code>) con la remota, baja solo los distintos desde <code>raw.githubusercontent.com/&lt;repo&gt;/&lt;commit&gt;/&lt;ruta&gt;</code>, reinstala librerías si cambió <code>requirements.txt</code> y actualiza los <code>.bat</code>. Funciona sin autenticación solo si el repositorio es público (límite de 60 consultas por hora); para un repositorio privado hay que resolver el acceso de otra forma.</li>
+<li>Cualquier operación que reemplace la base debe pedir que se cierre antes la ventana del buscador (Windows no deja reemplazar un archivo abierto).</li>
+</ul>
+<h2>25. Pruebas, lecciones aprendidas y plan por fases</h2>
+<p><strong>Pruebas que debes tener:</strong></p>
+<ul>
+<li>Pruebas automáticas (<code>tests/test_app.py</code>, 17 en la referencia): traducción de consultas FTS (con <code>O</code>, exclusiones, prefijos), extracción y normalización de citas (CC, CSJ, forma antigua, notas al pie), verificador de citas, validación de fichas, votos particulares, estado de la línea y lector de JSON con respuestas reales defectuosas.</li>
+<li><strong>IA simulada:</strong> un servidor local falso, compatible con la API, con modos de falla (respuestas cortadas por <code>length</code>, marcas internas, JSON casi válido), apuntado con <code>BUSCADOR_IA_URL</code>. Permite probar todo el flujo sin gastar saldo. La IA real la prueba el usuario.</li>
+<li>Recorrido de la interfaz con un navegador automatizado (Playwright) y capturas.</li>
+<li>Una base pequeña de prueba (unos cientos de sentencias) para iterar rápido.</li>
+</ul>
+<p><strong>Lecciones aprendidas (no las repitas):</strong></p>
+<ol>
+<li>Dejar que la IA lea el caso y la sentencia a la vez: acomoda las sentencias. → Fichas neutras + comparación separada.</li>
+<li>Extractos demasiado cortos: la IA inventa lo que no ve. → Extracto amplio por secciones.</li>
+<li>Dejar que la IA ponga la similitud «a ojo». → La calcula el programa.</li>
+<li>No verificar las citas. → Verificador con enlace al pasaje.</li>
+<li>Una sola bolsa de candidatas para todas las cortes. → Cupos por corte (también en las líneas).</li>
+<li>Consultas FTS con <code>O</code> sin AND explícito, descartadas en silencio. → AND explícito y consultas fallidas visibles.</li>
+<li>Marcar cualquier <code>[…]</code> como cita de sentencia. → Expresión que reconoce solo radicados.</li>
+<li>Límites de tokens bajos y lectura frágil del JSON. → Repetir según <code>finish_reason</code>, subir topes, reparar, lector tolerante.</li>
+<li>Aceptar un fragmento interno de un JSON cortado. → Exigir el objeto completo.</li>
+<li>Mensajes como «la respuesta no se pudo interpretar» sin registro. → Mensajes neutros y <code>registro_ia.log</code>.</li>
+<li>Distribuir el <code>.bat</code> suelto. → ZIP.</li>
+<li><code>.bat</code> con finales LF. → CRLF y <code>*.bat -text</code>.</li>
+<li>Un overlay con <code>display: flex</code> que ignora <code>hidden</code>. → <code>[hidden] { display: none !important; }</code>.</li>
+<li>Propuestas sin IA con palabras raras de los hechos. → Frases de tema (CC) y términos de frecuencia media (CSJ).</li>
+<li>Confiar en el año que trae la fuente. → Verificarlo con el radicado.</li>
+</ol>
+<p><strong>Plan por fases (continúa el de la sección 14):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Entregable</th>
+<th>Criterio de aceptación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9. Base unificada</td>
+<td><code>preparar_datos.py</code> y base SQLite</td>
+<td>N.º de sentencias en la base = N.º de <code>*_metadata.json</code>; 5 radicados conocidos se encuentran</td>
+</tr>
+<tr>
+<td>10. Búsqueda y lector</td>
+<td>API + pestaña Buscador</td>
+<td>El usuario busca 3 o 4 sentencias que conoce y las encuentra y lee bien</td>
+</tr>
+<tr>
+<td>11. Instalador</td>
+<td>ZIP + <code>.bat</code> + <code>instalar.py</code></td>
+<td>Instalación limpia en el computador del usuario, con acceso directo</td>
+</tr>
+<tr>
+<td>12. Conexión con la IA</td>
+<td>Configuración, prueba de conexión, lector tolerante</td>
+<td>La clave se guarda sin pasar por el chat; errores comprensibles; pruebas con IA simulada</td>
+</tr>
+<tr>
+<td>13. Casos</td>
+<td>Fichas, comparación, cuestiones, revisión, informe</td>
+<td>El usuario revisa un caso real anonimizado: las citas muestran ✓ y llevan al pasaje; ninguna sentencia aparece con un resultado distinto del que tuvo</td>
+</tr>
+<tr>
+<td>14. Red de citas y líneas</td>
+<td><code>citas.py</code>, <code>lineas.py</code>, exportación</td>
+<td>Una línea que el usuario conoce reproduce sus sentencias hito y su estado</td>
+</tr>
+<tr>
+<td>15. Actualización y documentación</td>
+<td><code>actualizar.bat</code>, <code>actualizar_programa.bat</code>, README</td>
+<td>Actualizar no borra casos ni líneas; el README explica instalar, usar, actualizar y los límites</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>26. Primer mensaje sugerido al usuario (plantilla)</h2>
+<blockquote>
+<p>«Leí la especificación. Antes de programar necesito entender qué jurisprudencia necesitas y cómo la vas a usar. Te voy a hacer unas preguntas cortas; si no sabes alguna respuesta, te propongo una opción. 1) ¿De qué corte (y sala) necesitas sentencias? 2) ¿Solo sentencias o también autos? 3) ¿Desde qué año? 4) ¿Qué temas de tu área te interesan más? 5) ¿Quieres también el buscador para consultarlas y analizar casos? …»</p>
+</blockquote>
+<p>Después de la entrevista, sigue el plan de la sección 14 (descargador) y luego el de la sección 25 (buscador), y mantén al usuario informado al final de cada fase.</p>
+<p class="pie">Material de apoyo del proyecto «Buscador de jurisprudencia» (Corte Suprema de Justicia, Sala Laboral, y Corte Constitucional). Versión de finales de noviembre de 2026.</p>
+</body></html>
