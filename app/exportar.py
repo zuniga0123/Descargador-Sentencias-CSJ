@@ -120,8 +120,8 @@ def linea_docx(linea: dict) -> tuple[bytes, str]:
 
     titulo = doc.add_heading(f"Línea jurisprudencial. {linea['titulo']}", level=0)
     titulo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    doc.add_paragraph(f"Generada el {time.strftime('%Y-%m-%d')} con el Buscador de Jurisprudencia "
-                      f"(base: Corte Constitucional 1992–2026; Corte Suprema, Sala Laboral 2009–2026). "
+    doc.add_paragraph(f"Generada el {time.strftime('%Y-%m-%d')} con Polaris, buscador de jurisprudencia creado por Christian David Zúñiga Villarreal "
+                      f"(base: Corte Constitucional 1992–2026; Corte Suprema, Sala Laboral 2012–2026). "
                       f"Las ubicaciones y clasificaciones hechas con IA son orientativas: cada una trae su cita, "
                       f"verificada contra el texto cuando se indica.").runs[0].font.size = Pt(9)
 
@@ -234,7 +234,7 @@ def linea_docx(linea: dict) -> tuple[bytes, str]:
         if info.get("vacios"):
             parrafo(NOMBRE_CORTE[corte], info["vacios"])
     doc.add_paragraph("La base no incluye las sentencias de tutela de la Sala Laboral (STL) ni autos; la Corte Suprema "
-                      "está cubierta desde 2009. Una fundadora anterior puede no aparecer.")
+                      "está cubierta desde 2012. Una fundadora anterior puede no aparecer.")
 
     salida = io.BytesIO()
     doc.save(salida)

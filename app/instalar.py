@@ -38,16 +38,21 @@ def crear_accesos_directos() -> None:
     if os.name != "nt":
         return
     destino = config.BASE_DIR / "iniciar.bat"
+    icono = config.APP_DIR / "windows" / "polaris.ico"
+    # Se llama Polaris; el acceso directo con el nombre anterior se reemplaza.
     script = (
-        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\Buscador de Jurisprudencia.lnk');"
+        "$d=[Environment]::GetFolderPath('Desktop');"
+        "Remove-Item -LiteralPath (Join-Path $d 'Buscador de Jurisprudencia.lnk') -ErrorAction SilentlyContinue;"
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'Polaris.lnk'));"
         f"$s.TargetPath='{destino}';$s.WorkingDirectory='{config.BASE_DIR}';"
-        "$s.IconLocation='shell32.dll,22';$s.Save()"
+        "$s.Description='Polaris: buscador de jurisprudencia';"
+        f"$s.IconLocation='{icono if icono.exists() else 'shell32.dll'},0';$s.Save()"
     )
     try:
         subprocess.run(["powershell", "-NoProfile", "-Command", script], check=True, capture_output=True, timeout=60)
-        print("Acceso directo creado en el escritorio: 'Buscador de Jurisprudencia'.")
+        print("Acceso directo creado en el escritorio: 'Polaris'.")
     except (OSError, subprocess.SubprocessError):
-        print(f"No se pudo crear el acceso directo; abre el buscador con {destino}")
+        print(f"No se pudo crear el acceso directo; abre Polaris con {destino}")
 
 
 def main() -> None:
@@ -71,7 +76,7 @@ def main() -> None:
     from . import citas
     r = citas.construir(lambda n, t: print(f"  {n:,} de {t:,}", flush=True) if n % 10000 == 0 else None)
     print(f"  Listo: {r['relaciones']:,} relaciones de cita.")
-    print("\nTodo listo. Abre el buscador con el acceso directo del escritorio o con iniciar.bat.")
+    print("\nTodo listo. Abre Polaris con el acceso directo del escritorio o con iniciar.bat.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Actualizar el programa del Buscador de Jurisprudencia
+title Actualizar Polaris
 rem Baja solo el programa (unos segundos); no toca la base de sentencias.
 rem Para traer sentencias nuevas use actualizar.bat.
 cd /d "%~dp0"

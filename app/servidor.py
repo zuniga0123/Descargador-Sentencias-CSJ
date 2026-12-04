@@ -1,4 +1,4 @@
-"""Servidor local del buscador de jurisprudencia.
+"""Servidor local de Polaris, buscador de jurisprudencia (creado por Christian David Zúñiga Villarreal).
 
     python -m app.servidor            # solo este computador (http://localhost:8000)
     python -m app.servidor --red      # también otros equipos de la misma red
@@ -18,11 +18,11 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import busqueda, casos, citas, config, exportar, ia, informes, lineas, precedentes
+from . import arbol, busqueda, casos, citas, config, exportar, ia, informes, lineas, precedentes
 from .texto import a_html, reflujo_pdf
 
 WEB_DIR = config.APP_DIR / "web"
-app = FastAPI(title="Buscador de jurisprudencia", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Polaris", description="Buscador de jurisprudencia creado por Christian David Zúñiga Villarreal.", docs_url="/api/docs", redoc_url=None)
 
 def _lista(valor: list[str] | None) -> list[str]:
     return [v for v in (valor or []) if v]
@@ -428,6 +428,47 @@ def linea_excel(linea_id: int):
                     headers={"Content-Disposition": f'attachment; filename="{nombre}"'})
 
 
+# ---------- Línea de precedentes (árbol de citas, sin IA) ----------
+
+def _requiere_citas() -> None:
+    if not citas.disponible():
+        raise HTTPException(409, "Falta preparar la red de citas. Vaya a la pestaña Líneas y pulse «Preparar red de citas» "
+                                 "(unos 8 minutos, una sola vez).")
+
+
+@app.get("/api/precedentes/{pid}")
+def precedentes_arbol(pid: int, modo: str = "cita", niveles: int = 2, q: str = ""):
+    _requiere_citas()
+    try:
+        return arbol.arbol(pid, modo, niveles, q)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+class Expansion(BaseModel):
+    origen: int
+    padres: list[int]
+    lado: str = "izq"
+    modo: str = "cita"
+    visibles: list[int] = []
+    q: str = ""
+
+
+@app.post("/api/precedentes/expandir")
+def precedentes_expandir(datos: Expansion):
+    _requiere_citas()
+    return arbol.expandir(datos.padres, datos.lado, datos.modo, datos.visibles, datos.origen, datos.q)
+
+
+@app.get("/api/precedentes/detalle/{pid}")
+def precedentes_detalle(pid: int, origen: int | None = None):
+    _requiere_citas()
+    try:
+        return arbol.detalle(pid, origen)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @app.get("/")
 def inicio():
     return FileResponse(WEB_DIR / "index.html")
@@ -448,7 +489,7 @@ def ip_local() -> str:
 def main() -> None:
     import uvicorn
 
-    parser = argparse.ArgumentParser(description="Buscador de jurisprudencia")
+    parser = argparse.ArgumentParser(description="Polaris: buscador de jurisprudencia")
     parser.add_argument("--red", action="store_true", help="Permitir acceso desde otros equipos de la red local.")
     parser.add_argument("--puerto", type=int, default=config.PUERTO)
     parser.add_argument("--no-abrir", action="store_true", help="No abrir el navegador automáticamente.")
@@ -460,7 +501,8 @@ def main() -> None:
         print("\nTodavía no está la base de datos. Ejecuta primero actualizar.bat\n")
     host = "0.0.0.0" if args.red else config.HOST
     url = f"http://localhost:{args.puerto}"
-    print(f"\n  Buscador listo en {url}")
+    print(f"\n  Polaris (creado por Christian David Zúñiga Villarreal)")
+    print(f"  Listo en {url}")
     if args.red:
         print(f"  Desde otros equipos de la red: http://{ip_local()}:{args.puerto}")
     print("  Para cerrarlo, cierra esta ventana (o Ctrl+C).\n")

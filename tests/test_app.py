@@ -173,5 +173,84 @@ class LecturaDeRespuestasIA(unittest.TestCase):
         self.assertEqual(ia.lista_de(ia.leer_json('[{"ref": "S1"}]'), "comparaciones"), [{"ref": "S1"}])
 
 
+class DecisionSegunResuelve(unittest.TestCase):
+    FORMULA = ("En mérito de lo expuesto, la Corte Suprema de Justicia, Sala de Casación Laboral, administrando justicia "
+               "en nombre de la República y por autoridad de la ley, ")
+    CSJ = {
+        "NO CASA la sentencia proferida por el Tribunal…": "No casa",
+        "CASA la sentencia dictada el 14 de agosto de 2013, en cuanto confirmó los intereses. No la casa en lo demás.":
+            "Casa parcialmente",
+        "CASA la sentencia proferida por la Sala Laboral del Tribunal Superior de Cali. Sin costas.": "Casa",
+        "RESUELVE: PRIMERO: REVOCAR la sentencia dictada por el Juzgado Primero Laboral": "Revoca (en instancia)",
+        "IV. RESUELVE: COMPLEMENTAR los numerales TERCERO y CUARTO": "Complementa (en instancia)",
+    }
+
+    def test_corte_suprema(self):
+        from app import arbol
+        for resuelve, esperado in self.CSJ.items():
+            with self.subTest(resuelve=resuelve):
+                # La aclaración de voto del final no debe confundir la decisión.
+                texto = "## DECISIÓN\n\n" + self.FORMULA + resuelve + "\n\nACLARACIÓN DE VOTO… comparto la decisión de no casar."
+                self.assertEqual(arbol.decision_en(texto, "csj"), esperado)
+        self.assertIsNone(arbol.decision_en("Solo el salvamento de voto, sin la sentencia.", "csj"))
+
+    def test_corte_constitucional(self):
+        from app import arbol
+        tutela = "RESUELVE: PRIMERO.- REVOCAR la sentencia de segunda instancia y, en su lugar, CONCEDER el amparo. SEGUNDO.- NEGAR…"
+        self.assertEqual(arbol.decision_en(tutela, "cc"), "Revoca")
+        self.assertEqual(arbol.decision_en("R E S U E L V E: Declarar EXEQUIBLE el artículo 5, en el entendido de que…", "cc"),
+                         "Exequible condicionado")
+        self.assertEqual(arbol.decision_en("RESUELVE: Primero. Declarar INEXEQUIBLE la expresión «solo»", "cc"), "Inexequible")
+
+
+@unittest.skipUnless(HAY_BASE, "sin base de sentencias")
+class LineaDePrecedentes(unittest.TestCase):
+    def setUp(self):
+        from app import citas
+        if not citas.disponible():
+            self.skipTest("sin red de citas")
+
+    def _todos(self, bloque):
+        salida, pila = [], list((bloque or {}).get("hijos") or [])
+        while pila:
+            n = pila.pop()
+            salida.append(n)
+            pila.extend(n.get("hijos") or [])
+        return salida
+
+    def test_arbol_sin_repetidas_y_con_aristas_validas(self):
+        from app import arbol
+        pid = busqueda.id_por_radicado("csj", "SL3091-2019") or busqueda.conexion().execute(
+            "SELECT id FROM providencias WHERE corte_clave = 'csj' ORDER BY id DESC LIMIT 1").fetchone()[0]
+        a = arbol.arbol(pid, "cita", 2)
+        nodos = self._todos(a["izquierda"]) + self._todos(a["derecha"])
+        ids = [n["id"] for n in nodos]
+        self.assertEqual(len(ids), len(set(ids)), "una sentencia no debe aparecer dos veces")
+        self.assertNotIn(pid, ids)
+        visibles = set(ids) | {pid}
+        for origen, destino in a["aristas"]:
+            self.assertIn(origen, visibles)
+            self.assertIn(destino, visibles)
+        for n in self._todos(a["izquierda"]):
+            if n["nivel"] == 1:  # lo que cita la de origen
+                self.assertIn([pid, n["id"]], a["aristas"])
+        hojas = [n["id"] for n in nodos if n.get("pendientes")]
+        if hojas:
+            e = arbol.expandir(hojas[:5], "izq", "cita", list(visibles), pid)
+            nuevos = [h["id"] for x in e["hijos"].values() for h in x["hijos"]]
+            self.assertFalse(set(nuevos) & visibles, "al expandir no deben repetirse las ya visibles")
+
+    def test_mismo_tema_solo_anteriores(self):
+        from app import arbol
+        pid = busqueda.id_por_radicado("csj", "SL3091-2019")
+        if not pid:
+            self.skipTest("la sentencia de prueba no está en la base")
+        a = arbol.arbol(pid, "tema", 2, "cotizaciones simultáneas")
+        fecha = a["origen"]["fecha"]
+        for n in self._todos(a["izquierda"]):
+            self.assertLess(n["fecha"] or "", fecha)
+        self.assertIsNone(a["derecha"])
+
+
 if __name__ == "__main__":
     unittest.main()

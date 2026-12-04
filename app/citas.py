@@ -150,7 +150,13 @@ def contexto(texto: str, cita: Cita, largo: int = 420) -> str:
     if len(parrafo) > largo:
         rel = cita.posicion - inicio
         desde = max(0, rel - largo // 2)
-        parrafo = ("…" if desde else "") + parrafo[desde : desde + largo] + "…"
+        trozo = parrafo[desde : desde + largo]
+        # Sin palabras cortadas en los bordes.
+        if desde and " " in trozo[:30]:
+            trozo = trozo[trozo.index(" ") + 1 :]
+        if desde + largo < len(parrafo) and " " in trozo[-30:]:
+            trozo = trozo[: trozo.rindex(" ")]
+        parrafo = ("…" if desde else "") + trozo + ("…" if desde + largo < len(parrafo) else "")
     return re.sub(r"\s+", " ", re.sub(r"\[\[\d+\]\]\(#_ftn(?:ref)?\d+\)", "", parrafo)).strip()
 
 

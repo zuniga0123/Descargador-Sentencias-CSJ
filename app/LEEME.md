@@ -1,4 +1,9 @@
-# Buscador de Jurisprudencia (app local)
+# Polaris — buscador de jurisprudencia (app local)
+
+Creado por **Christian David Zúñiga Villarreal**.
+
+*Polaris guía a los marineros, pero no navega por ellos:* la app encuentra y ordena
+el precedente; la lectura de las sentencias y el criterio jurídico son de quien la usa.
 
 Busca en las sentencias de la **Corte Suprema de Justicia – Sala Laboral**
 (Sala de Casación Laboral y Sala de Descongestión Laboral, 2012 en adelante)
@@ -18,7 +23,7 @@ internet y sin pagar ninguna API. Todo corre en tu computador.
    como `.txt` y al abrirlo solo aparece el Bloc de notas.)
 3. Espera: instala Python si hace falta, baja las sentencias (≈1,4 GB) y arma la
    base de búsqueda. La primera vez tarda entre 15 y 30 minutos.
-4. Al terminar queda un acceso directo **Buscador de Jurisprudencia** en el
+4. Al terminar queda un acceso directo **Polaris** (una estrella) en el
    escritorio. Todo se guarda en `C:\Users\<tu usuario>\BuscadorJurisprudencia`.
 
 Requisitos: Windows 10 u 11 y unos 5 GB libres durante la instalación
@@ -27,7 +32,7 @@ Requisitos: Windows 10 u 11 y unos 5 GB libres durante la instalación
 ## Usar
 
 - Doble clic en el acceso directo (o en `iniciar.bat`). Se abre el navegador en
-  <http://localhost:8000>. Para cerrar el buscador, cierra la ventana negra.
+  <http://localhost:8000>. Para cerrar Polaris, cierra la ventana negra.
 - **Cómo buscar**
   - palabras sueltas: deben aparecer todas → `pensión sobrevivientes compañera`
   - `"frase exacta"` entre comillas
@@ -39,6 +44,37 @@ Requisitos: Windows 10 u 11 y unos 5 GB libres durante la instalación
 - Al abrir una sentencia: índice de secciones, términos resaltados, búsqueda
   dentro del texto (Ctrl + F), **Copiar cita** y **Descargar .md** (útil para
   pasarle la sentencia completa a una IA).
+
+## Línea de precedentes (árbol de citas)
+
+Botón **Línea de precedentes** en cada resultado, en el lector y en las sentencias
+de una línea jurisprudencial. Se arma sin IA, con la red de citas.
+
+- **Cita a**: la sentencia elegida queda en el centro. A la izquierda, las que
+  ella cita (nivel 1) y las que citan estas (nivel 2); a la derecha, las que la
+  citan y las que citan a estas. Cada caja muestra el radicado, la fecha y la
+  decisión según el resuelve (*No casa*, *Casa*, *Casa parcialmente*, *Revoca*…,
+  orientativa).
+- **Mismo tema**: un árbol hacia atrás con las sentencias anteriores que comparten
+  el tema. Primero las que la sentencia cita; con línea punteada, las que solo
+  coinciden en los términos. El tema se toma de la búsqueda o, si no hay, de la
+  propia sentencia, y se puede cambiar.
+- **+N** junto a una caja carga el nivel siguiente de esa rama; **+N más** muestra
+  las agrupadas; **Cargar citadas anteriores / citantes posteriores** abre un
+  nivel más en todo el lado.
+- **Clic** en una caja: resalta sus conexiones dentro del árbol (también las que
+  cruzan ramas) y abre el detalle: relación con la sentencia de origen, cuántas
+  cita y cuántas la citan, el pasaje literal donde se citan entre sí (con «ver en
+  el texto») y botones para abrirla, centrar el árbol en ella o construir una
+  línea jurisprudencial desde allí. **Doble clic**: centra el árbol en esa
+  sentencia (el botón Atrás del navegador vuelve a la anterior).
+- Rueda del ratón para acercar o alejar, arrastrar para moverse, **Ver todo**,
+  **Centrar origen** y **Pantalla completa**.
+- Desde una línea jurisprudencial, las sentencias de la línea aparecen con su
+  posición (1 = polo A, 5 = polo B) y las hito resaltadas.
+
+Las cifras dependen de la base: no incluye tutelas de la Sala Laboral (STL) ni
+autos, así que pueden ser menores que en otros buscadores.
 
 ## Que otras personas lo usen
 
@@ -176,7 +212,7 @@ prospectiva y los contactos entre cortes, pero no la ubicación entre polos.
 La red de citas se prepara una vez (unos 8 minutos) durante la instalación o
 la actualización, o desde la pestaña Líneas. Se guarda en `datos/citas.sqlite`.
 Límites: la base no incluye tutelas de la Sala Laboral (STL) ni autos, y la
-Corte Suprema está desde 2009; las citas a sentencias anteriores aparecen como
+Corte Suprema está desde 2012; las citas a sentencias anteriores aparecen como
 "citadas, no están en la base".
 
 ## Para quien programa
@@ -194,12 +230,13 @@ app/
   fichas.py         fichas neutras de sentencias con citas verificadas (caché)
   citas.py          red de citas entre sentencias y votos particulares (sin IA)
   lineas.py         líneas jurisprudenciales (López Medina)
+  arbol.py          línea de precedentes: árbol de citas, «mismo tema» y decisión
   exportar.py       línea a Word y Excel
   informes.py       informe del caso en Markdown
   texto.py          limpieza del texto (PDF de la Corte Suprema, secciones)
   instalar.py       pasos de instalación con Python
   actualizar_programa.py  actualiza solo app/ desde GitHub (archivos cambiados)
-  web/              interfaz (HTML + CSS + JS, sin dependencias; casos.js, analisis.js, lineas.js)
+  web/              interfaz (HTML + CSS + JS, sin dependencias; casos.js, analisis.js, lineas.js, arbol.js)
   windows/          instalador y lanzadores .bat
 ```
 

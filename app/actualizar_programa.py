@@ -115,12 +115,13 @@ def main() -> None:
     # Los .bat de la carpeta del buscador (solo los que cambiaron) y el acceso directo.
     from . import instalar
     instalar.copiar_lanzadores()
+    instalar.crear_accesos_directos()
 
     from . import config
     if not (config.DATOS_DIR / "citas.sqlite").exists():
         print("\nNota: para las líneas jurisprudenciales falta la red de citas. Prepárela desde la pestaña "
               "Líneas (unos 8 minutos, una sola vez).")
-    print("\nListo. Abra el buscador de nuevo (si estaba abierto, ciérrelo y vuelva a abrirlo).")
+    print("\nListo. Abra Polaris de nuevo (si estaba abierto, ciérrelo y vuelva a abrirlo).")
 
 
 if __name__ == "__main__":

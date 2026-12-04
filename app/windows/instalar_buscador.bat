@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Instalador del Buscador de Jurisprudencia
+title Instalador de Polaris
 
 rem Carpeta de instalacion: corta a proposito (Windows limita el largo de las rutas).
 set "DESTINO=%USERPROFILE%\BuscadorJurisprudencia"
@@ -10,7 +10,7 @@ set "ZIP_CODIGO=https://codeload.github.com/zuniga0123/Descargador-Sentencias-CS
 
 echo.
 echo  ==========================================================
-echo    Buscador de Jurisprudencia - instalacion / actualizacion
+echo    Polaris - instalacion / actualizacion
 echo  ==========================================================
 echo.
 echo  Se instalara en: %DESTINO%

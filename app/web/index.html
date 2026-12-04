@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buscador de Jurisprudencia</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%231f4e79%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2219%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Georgia%22%3EJ%3C/text%3E%3C/svg%3E">
+<title>Polaris · Jurisprudencia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2316233a%22/%3E%3Cpath d=%22M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z%22 fill=%22%23f6f4ee%22/%3E%3Cpath d=%22M16 10.5l1.2 4.3 4.3 1.2-4.3 1.2-1.2 4.3-1.2-4.3-4.3-1.2 4.3-1.2z%22 fill=%22%23e0b33a%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
 <header class="barra">
-  <a class="marca" href="./" title="Inicio">Buscador de <b>Jurisprudencia</b></a>
+  <a class="marca" href="./" title="Polaris: guía, pero no navega por ti">
+    <svg class="estrella" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5l2.9 11.6L30.5 16l-11.6 2.9L16 30.5l-2.9-11.6L1.5 16l11.6-2.9z" class="rayo"/><path d="M16 9.5l1.4 5.1 5.1 1.4-5.1 1.4-1.4 5.1-1.4-5.1-5.1-1.4 5.1-1.4z" class="nucleo"/></svg>
+    <span class="marca-texto"><b>Polaris</b><small>Creado por Christian David Zúñiga Villarreal</small></span>
+  </a>
   <form id="form-busqueda" class="busqueda" role="search">
     <input id="q" name="q" type="search" autocomplete="off"
       placeholder='Ej.: estabilidad laboral reforzada "debilidad manifiesta" -tutela' aria-label="Buscar">
@@ -90,6 +93,7 @@
       </div>
       <div class="acciones">
         <button id="btn-a-caso" type="button" class="primario">☆ Guardar en un caso</button>
+        <button id="btn-arbol" type="button" title="Árbol de citas: qué cita y quién la cita">Línea de precedentes</button>
         <button id="btn-citar" type="button">Copiar cita</button>
         <a id="btn-md" class="boton" href="#" download>Descargar .md</a>
         <a id="btn-fuente" class="boton" href="#" target="_blank" rel="noopener" hidden>Ver en la Corte</a>
@@ -109,10 +113,68 @@
   </div>
 </div>
 
+<div id="arbol" class="arbol" hidden>
+  <div class="arbol-caja" role="dialog" aria-modal="true" aria-labelledby="arbol-titulo">
+    <header class="arbol-cabeza">
+      <div>
+        <h2 id="arbol-titulo">Línea de precedentes</h2>
+        <p id="arbol-sub" class="sub"></p>
+      </div>
+      <button id="ar-cerrar" type="button" aria-label="Cerrar">✕</button>
+    </header>
+    <div id="arbol-resumen" class="arbol-resumen"></div>
+    <div class="arbol-zona">
+      <div class="arbol-titulos">
+        <div class="ar-titulo-izq">
+          <button type="button" class="flecha" title="Cargar un nivel más">‹</button>
+          <b class="titulo">Sentencias citadas por la origen</b>
+          <span class="niveles"></span>
+          <button type="button" class="hay-mas" hidden>Hay más citaciones hacia la izquierda</button>
+        </div>
+        <div class="ar-titulo-centro"><b>Sentencia origen</b></div>
+        <div class="ar-titulo-der">
+          <b class="titulo">Sentencias que citan la origen</b>
+          <button type="button" class="flecha" title="Cargar un nivel más">›</button>
+          <span class="niveles"></span>
+          <button type="button" class="hay-mas" hidden>Hay más citaciones hacia la derecha</button>
+        </div>
+      </div>
+      <div id="arbol-niveles" class="arbol-niveles" aria-hidden="true"></div>
+      <div id="arbol-lienzo" class="arbol-lienzo">
+        <div id="arbol-mundo" class="arbol-mundo"></div>
+        <button id="ar-cargar-izq" type="button" class="ar-cargar izq">‹ Cargar citadas anteriores</button>
+        <button id="ar-cargar-der" type="button" class="ar-cargar der">Cargar citantes posteriores ›</button>
+      </div>
+      <aside id="arbol-detalle" class="arbol-detalle" hidden></aside>
+      <footer class="arbol-pie">
+        <div class="ar-leyenda">
+          <span><i class="ley-origen"></i>Origen</span>
+          <span><i class="ley-linea directa"></i>Directa (nivel 1)</span>
+          <span><i class="ley-linea indirecta"></i>Indirecta (nivel 2 o más)</span>
+          <span id="ar-ley-tema" hidden><i class="ley-linea punteada"></i>Solo comparte el tema</span>
+          <span><i class="ley-grupo">+8 más</i>Agrupadas: pulse para ver</span>
+          <span><i class="ley-exp">+3</i>Por expandir</span>
+          <span id="ar-ley-pos" hidden><i class="ar-pos p1">1</i><i class="ar-pos p5">5</i>Posición en la línea</span>
+        </div>
+        <div class="ar-controles">
+          <button id="ar-menos" type="button" aria-label="Alejar">−</button>
+          <span id="ar-zoom">95 %</span>
+          <button id="ar-mas" type="button" aria-label="Acercar">+</button>
+          <button id="ar-ver-todo" type="button">⤢ Ver todo</button>
+          <button id="ar-centrar" type="button">◎ Centrar origen</button>
+          <button id="ar-completa" type="button">⛶ Pantalla completa</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+<div id="arbol-tip" class="arbol-tip" hidden></div>
+
 <div id="aviso" class="aviso" role="status" hidden></div>
 <script src="app.js"></script>
 <script src="casos.js"></script>
 <script src="analisis.js"></script>
 <script src="lineas.js"></script>
+<script src="arbol.js"></script>
 </body>
 </html>

@@ -14,7 +14,8 @@ function leerURL() {
   const p = new URLSearchParams(location.search);
   const e = { q: p.get("q") || "", orden: p.get("orden") || "relevancia", pagina: +p.get("pagina") || 1,
               desde: p.get("desde") || "", hasta: p.get("hasta") || "", ver: p.get("ver") || "",
-              vista: p.get("vista") || "", caso: p.get("caso") || "", linea: p.get("linea") || "" };
+              vista: p.get("vista") || "", caso: p.get("caso") || "", linea: p.get("linea") || "",
+              arbol: p.get("arbol") || "", amodo: p.get("amodo") || "" };
   FACETAS.forEach(f => (e[f] = p.getAll(f)));
   return e;
 }
@@ -30,6 +31,7 @@ function aParams(e, conVer = true) {
   if (e.orden !== "relevancia") p.set("orden", e.orden);
   if (e.pagina > 1) p.set("pagina", e.pagina);
   if (conVer && e.ver) p.set("ver", e.ver);
+  if (conVer && e.arbol) { p.set("arbol", e.arbol); if (e.amodo) p.set("amodo", e.amodo); }
   return p;
 }
 
@@ -77,7 +79,7 @@ async function render() {
   $("#orden").value = estado.orden;
   $("#desde").value = estado.desde;
   $("#hasta").value = estado.hasta;
-  document.title = estado.q ? `${estado.q} · Buscador de Jurisprudencia` : "Buscador de Jurisprudencia";
+  document.title = estado.q ? `${estado.q} · Polaris` : "Polaris · Jurisprudencia";
   mostrarVista(estado.vista);
   const clave = aParams(estado, false).toString();
   if (estado.vista) {
@@ -99,6 +101,7 @@ async function render() {
       if (turno === pendiente) $(".resultados").classList.remove("cargando");
     }
   }
+  if (estado.arbol) abrirArbol(estado.arbol); else cerrarArbol(false);  // arbol.js
   if (estado.ver) abrirLector(estado.ver); else cerrarLector(false);
 }
 
@@ -117,6 +120,7 @@ async function mostrarBienvenida() {
   const ejemplos = ['"estabilidad laboral reforzada"', '"contrato realidad" prestación de servicios', '"pensión de sobrevivientes" compañera permanente',
                     '"indemnización moratoria" buena fe', '"mínimo vital" tutela', 'T-760/08'];
   b.innerHTML = `
+    <p class="lema">Polaris guía, pero no navega por ti: encuentra y ordena el precedente; la lectura y el criterio son tuyos.</p>
     <h2>Busca en ${num(datosEstado.total)} sentencias</h2>
     <div class="cifras">${cortes}</div>
     <p>Escribe palabras, una "frase exacta" o un radicado. Después afina con los filtros de la izquierda.</p>
@@ -134,7 +138,12 @@ function pintarResultados(d) {
     : "";
   $("#lista").innerHTML = d.resultados.map(tarjeta).join("") ||
     `<li class="exacta">No se encontraron sentencias. Prueba con menos palabras, quita filtros o usa O entre alternativas.</li>`;
+  $$("[data-arbol]", $("#lista")).forEach(b => b.addEventListener("click", ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    navegar({ arbol: b.dataset.arbol, amodo: "" });
+  }));
   $$("[data-ver]").forEach(el => el.addEventListener("click", ev => {
+    if (ev.target.closest("[data-arbol]")) return;
     if (ev.target.closest("a") && (ev.ctrlKey || ev.metaKey)) return;
     ev.preventDefault();
     navegar({ ver: el.dataset.ver });
@@ -150,7 +159,8 @@ function tarjeta(r) {
   return `<li class="tarjeta ${r.corte_clave}" data-ver="${r.id}">
     <h3><a href="?${aParams({ ...estado, ver: r.id })}">${esc(r.radicado)}</a>
       <span class="etiqueta">${esc(r.tipo)}</span>
-      ${r.radicacion ? `<span class="etiqueta">Rad. ${esc(r.radicacion)}</span>` : ""}</h3>
+      ${r.radicacion ? `<span class="etiqueta">Rad. ${esc(r.radicacion)}</span>` : ""}
+      <button type="button" class="enlace boton-arbol" data-arbol="${r.id}" title="Qué cita esta sentencia y quién la cita">Línea de precedentes</button></h3>
     <div class="meta">${esc(NOMBRES_CORTE[r.corte_clave] || r.corte)} · ${esc(r.sala || "")} · ${esc(fecha)}${r.ponente ? " · M.P. " + esc(r.ponente) : ""}</div>
     <p class="fragmento">${resaltar(esc(r.fragmento), terminos)}</p>
     ${temas ? `<div class="temas">${esc(temas)}</div>` : ""}
@@ -333,7 +343,7 @@ function irACita() {
 function cerrarLector(actualizarURL = true) {
   if ($("#lector").hidden) return;
   $("#lector").hidden = true;
-  document.body.style.overflow = "";
+  if ($("#arbol").hidden) document.body.style.overflow = "";
   if (actualizarURL && estado.ver) navegar({ ver: "" });
 }
 
@@ -355,6 +365,7 @@ $("#btn-citar").onclick = async () => {
   aviso("Cita copiada: " + texto);
 };
 $("#btn-cerrar").onclick = () => cerrarLector();
+$("#btn-arbol").onclick = () => { if (abierta) navegar({ ver: "", arbol: abierta.id, amodo: "" }); };
 $("#lector").addEventListener("click", ev => { if (ev.target.id === "lector") cerrarLector(); });
 
 // Buscar dentro de la sentencia abierta.

@@ -227,6 +227,8 @@ function htmlResultadoLinea(l) {
       <p><span class="etiqueta ${ESTADOS_LINEA[info.estado?.estado] || ""}">${esc(info.estado?.estado || "—")}</span>
         <span class="meta">Última sentencia: ${esc(fechaLarga(info.ultima_sentencia, ""))} · ${info.n} sentencias · punto arquimédico ${esc(info.arquimedica || "—")}</span></p>
       <p class="meta">${esc(info.estado?.detalle || "")}</p>
+      ${porRad.get(info.arquimedica) ? `<button type="button" class="boton-arbol-linea" data-arbol-linea="${porRad.get(info.arquimedica).id}"
+        title="Árbol interactivo de citas con las sentencias de la línea marcadas por su posición">Ver la línea de precedentes del punto arquimédico</button>` : ""}
       ${info.dominante ? `<p><b>Sentencia dominante:</b> <a href="#" data-ver="${porRad.get(info.dominante)?.id}">${esc(info.dominante)}</a></p>` : ""}
       ${(info.advertencias || []).map(a => `<p class="revision">${esc(a)}</p>`).join("")}
       ${(info.disidencias_recurrentes || []).length ? `<p class="meta"><b>Disidencias recurrentes:</b> ${info.disidencias_recurrentes.map(d => `${esc(d.magistrado)} (${d.salvamentos} salvamentos)`).join("; ")}</p>` : ""}
@@ -309,7 +311,8 @@ function htmlSentenciaLinea(s) {
       <h4><a href="#" data-ver="${s.id}">${esc(s.tipo || "")} ${esc(s.radicado)}</a>
         ${s.clase ? `<span class="etiqueta clase-${s.clase}">${CLASES_LINEA[s.clase]}</span>` : ""}
         <span class="etiqueta peso-${s.peso.nivel}" title="${esc(s.peso.nota)}">${esc(s.peso.etiqueta)}</span>
-        ${s.origen.map(o => `<span class="etiqueta">${esc(o)}</span>`).join("")}</h4>
+        ${s.origen.map(o => `<span class="etiqueta">${esc(o)}</span>`).join("")}
+        <button type="button" class="enlace" data-arbol-linea="${s.id}" title="Qué cita y quién la cita">Línea de precedentes</button></h4>
       <div class="meta">${esc(NOMBRE_CORTE_LARGO[s.corte_clave])} · ${esc(fechaLarga(s.fecha, s.ano))}${s.ponente ? " · M.P. " + esc(s.ponente) : ""}
         ${s.citada_en_linea ? ` · citada ${s.citada_en_linea} ${s.citada_en_linea === 1 ? "vez" : "veces"} en la línea` : ""}</div>
       ${s.aborda_problema === false ? `<p class="meta">No aborda este problema jurídico.</p>` : ""}
@@ -443,6 +446,7 @@ function conectarLinea(caja, u) {
     if (String(estado.ver) === a.dataset.citaId) irACita(); else navegar({ ver: a.dataset.citaId });
   });
   $$("[data-filtro-corte]", caja).forEach(b => b.onclick = () => { filtroCorteLinea = b.dataset.filtroCorte; pintarLinea(l.id); });
+  $$("[data-arbol-linea]", caja).forEach(b => b.onclick = ev => { ev.preventDefault(); navegar({ arbol: b.dataset.arbolLinea, amodo: "" }); });
   const form = $("#form-planteamiento");
   if (form) {
     $$('[name="pl-corte"]', form).forEach(x => x.onchange = () => {
