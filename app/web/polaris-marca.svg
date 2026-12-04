@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="Polaris">
+<title>Polaris</title>
+<!-- La Osa Menor con sus posiciones reales (proyección desde el polo norte celeste, giro de -7°, sin espejo):
+     Polaris en la punta de la cola; luego Yildun, ε y ζ UMi, y el cazo (ζ, η, Pherkad y Kochab). -->
+<defs>
+  <linearGradient id="pol-azul" gradientUnits="userSpaceOnUse" x1="40" y1="290" x2="260" y2="50">
+    <stop offset="0" stop-color="#1b365d" class="s-navy"/><stop offset="1" stop-color="#2f86c8" class="s-azul"/>
+  </linearGradient>
+  <linearGradient id="pol-cian" gradientUnits="userSpaceOnUse" x1="30" y1="250" x2="280" y2="80">
+    <stop offset="0" stop-color="#2b7fc4"/><stop offset="1" stop-color="#37cfe8"/>
+  </linearGradient>
+  <linearGradient id="pol-gema" gradientUnits="userSpaceOnUse" x1="206" y1="26" x2="286" y2="106">
+    <stop offset="0" stop-color="#c9f6ff"/><stop offset=".55" stop-color="#3fd0ec"/><stop offset="1" stop-color="#1f93d6"/>
+  </linearGradient>
+</defs>
+<style>
+  path { fill: none; stroke-linecap: round; }
+  .azul { stroke: url(#pol-azul); }
+  .cian { stroke: url(#pol-cian); }
+  .navy { stroke: #1b365d; }
+  .nodo { fill: #fff; stroke: #1b365d; stroke-width: 2.6; }
+  .mango { stroke: #2b7fc4; stroke-width: 3; }
+  .traza { stroke: #4aa0e0; stroke-width: 3.2; stroke-dasharray: .1 7; }
+  .astro { fill: #4aa0e0; }
+  .cara-clara { fill: url(#pol-gema); }
+  .cara-oscura { fill: #1f93d6; opacity: .92; }
+  .destello { stroke: #3fc6e6; stroke-width: 2.4; }
+  @media (prefers-color-scheme: dark) {
+    .s-navy { stop-color: #6fa8dc; } .navy { stroke: #9cc7ee; } .nodo { fill: #1e2226; stroke: #9cc7ee; }
+  }
+</style>
+<path class="cian" stroke-width="2.2" d="M242.8 86.3A128 128 0 0 1 138.9 297.8"/>
+<path class="cian" stroke-width="2.2" d="M112.5 293.5A128 128 0 0 1 153.1 42.2"/>
+<path class="azul" stroke-width="7" d="M227.5 91.7A113 113 0 1 1 184.9 63.9"/>
+<path class="cian" stroke-width="2.4" d="M222.3 108.5A98 98 0 1 1 67.6 228.8"/>
+<path class="cian" stroke-width="2.4" d="M57.1 211.2A98 98 0 0 1 171.6 75.4"/>
+<path class="navy" stroke-width="1.6" d="M203.4 234.1A86 86 0 0 1 72.9 215.4"/>
+<circle class="nodo" cx="50.9" cy="84.4" r="9.5"/>
+<circle class="nodo" cx="67.2" cy="270.9" r="9.5"/><path class="mango" d="M61.3 278.4L54.3 287.4"/>
+<circle class="nodo" cx="224.8" cy="270.9" r="9.5"/><path class="mango" d="M230.7 278.4L237.7 287.4"/>
+<path class="traza" d="M227.4 73.4L211 80"/>
+<path class="traza" d="M195.2 88.4L164.6 109.1"/>
+<path class="traza" d="M153.6 122.4L137.2 159.9"/>
+<path class="traza" d="M124.7 167.1L109.8 165.5"/>
+<path class="traza" d="M100.2 173.4L96.7 221"/>
+<path class="traza" d="M104.9 228.9L124.6 226.5"/>
+<path class="traza" d="M133.6 216.4L133.6 177.2"/>
+<polygon class="astro" points="202.6,71.6 205,81 214.4,83.3 205,85.6 202.6,95 200.3,85.6 190.9,83.3 200.3,81" />
+<polygon class="astro" points="157.2,102 159.6,111.8 169.4,114.2 159.6,116.6 157.2,126.4 154.8,116.6 145,114.2 154.8,111.8" />
+<polygon class="astro" points="133.6,156.2 136,165.8 145.6,168.2 136,170.5 133.6,180.1 131.3,170.5 121.7,168.2 131.3,165.8" />
+<polygon class="astro" points="100.8,153.8 102.9,162.4 111.4,164.5 102.9,166.6 100.8,175.1 98.7,166.6 90.2,164.5 98.7,162.4" />
+<polygon class="astro" points="96,215.2 98.9,227 110.8,230 98.9,232.9 96,244.8 93.1,232.9 81.2,230 93.1,227" />
+<polygon class="astro" points="133.6,208.6 136.9,222.1 150.3,225.4 136.9,228.7 133.6,242.2 130.2,228.7 116.8,225.4 130.2,222.1" />
+<path class="destello" d="M269.1 75.6L274.6 77.9"/>
+<path class="destello" d="M255.6 89.1L259 97.4"/>
+<path class="destello" d="M236.4 89.1L234.1 94.6"/>
+<path class="destello" d="M222.9 75.6L214.6 79"/>
+<path class="destello" d="M222.9 56.4L217.4 54.1"/>
+<path class="destello" d="M236.4 42.9L233 34.6"/>
+<path class="destello" d="M255.6 42.9L257.9 37.4"/>
+<path class="destello" d="M269.1 56.4L277.4 53"/>
+<g><polygon class="cara-clara" points="246,66 246,26 239.3,59.3"/><polygon class="cara-oscura" points="246,66 246,26 252.7,59.3"/><polygon class="cara-clara" points="246,66 286,66 252.7,59.3"/><polygon class="cara-oscura" points="246,66 286,66 252.7,72.7"/><polygon class="cara-clara" points="246,66 246,106 252.7,72.7"/><polygon class="cara-oscura" points="246,66 246,106 239.3,72.7"/><polygon class="cara-clara" points="246,66 206,66 239.3,72.7"/><polygon class="cara-oscura" points="246,66 206,66 239.3,59.3"/></g>
+</svg>

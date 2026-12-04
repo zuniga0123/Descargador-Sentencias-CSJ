@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polaris · Jurisprudencia</title>
+<link rel="icon" href="polaris-icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header class="barra">
+  <a class="marca" href="./" title="Polaris: guía, pero no navega por ti">
+    <img class="marca-logo" src="polaris-marca.svg" width="46" height="46" alt="">
+    <span class="marca-texto"><b>polaris</b><small>búsqueda de jurisprudencia</small><small class="autor">Creado por Christian David Zúñiga Villarreal</small></span>
+  </a>
+  <form id="form-busqueda" class="busqueda" role="search">
+    <input id="q" name="q" type="search" autocomplete="off"
+      placeholder='Ej.: estabilidad laboral reforzada "debilidad manifiesta" -tutela' aria-label="Buscar">
+    <button type="submit">Buscar</button>
+  </form>
+  <button id="btn-ayuda" class="enlace" type="button">Cómo buscar</button>
+  <nav class="menu" aria-label="Secciones">
+    <a href="./" data-vista="">Buscador</a>
+    <a href="?vista=casos" data-vista="casos">Mis casos</a>
+    <a href="?vista=lineas" data-vista="lineas">Líneas</a>
+    <a href="?vista=config" data-vista="config">Configuración</a>
+    <button id="btn-usuario" class="usuario" type="button" title="Cambiar de usuario"></button>
+  </nav>
+</header>
+
+<div id="ayuda" class="ayuda" hidden>
+  <p><b>Palabras sueltas</b>: trae las sentencias que contienen todas (<code>pensión sobrevivientes compañera</code>).</p>
+  <p><b>"Frase exacta"</b> entre comillas: <code>"contrato realidad"</code>.</p>
+  <p><b>Excluir</b> con guion: <code>despido -sindical</code>. <b>Alternativas</b> con O: <code>fuero O estabilidad</code>.</p>
+  <p><b>Prefijo</b> con asterisco: <code>pensiona*</code> encuentra pensional, pensionado… Las tildes no importan.</p>
+  <p><b>Radicado</b>: escribe <code>T-760/08</code>, <code>SU-214/16</code> o <code>SL1234-2020</code> para ir directo.</p>
+</div>
+
+<main class="contenedor">
+  <aside id="filtros" class="filtros" aria-label="Filtros">
+    <div class="filtros-cabeza">
+      <h2>Filtros</h2>
+      <button id="limpiar" class="enlace" type="button">Limpiar</button>
+    </div>
+    <section>
+      <h3>Años</h3>
+      <div class="anos">
+        <input id="desde" type="number" min="1992" max="2100" placeholder="Desde" aria-label="Desde el año">
+        <span>–</span>
+        <input id="hasta" type="number" min="1992" max="2100" placeholder="Hasta" aria-label="Hasta el año">
+      </div>
+      <div id="histograma" class="histograma" aria-hidden="true"></div>
+    </section>
+    <section data-faceta="corte"><h3>Corte</h3><div class="opciones"></div></section>
+    <section data-faceta="sala"><h3>Sala</h3><div class="opciones"></div></section>
+    <section data-faceta="tipo"><h3>Tipo</h3><div class="opciones"></div></section>
+    <section data-faceta="tema"><h3>Tema</h3><input class="filtrar" placeholder="Filtrar temas…"><div class="opciones largas"></div></section>
+    <section data-faceta="ponente"><h3>Magistrado ponente</h3><input class="filtrar" placeholder="Filtrar ponentes…"><div class="opciones largas"></div></section>
+  </aside>
+
+  <section class="resultados" aria-live="polite">
+    <div class="resumen-busqueda">
+      <span id="conteo"></span>
+      <label>Ordenar
+        <select id="orden">
+          <option value="relevancia">Más pertinentes</option>
+          <option value="recientes">Más recientes</option>
+          <option value="antiguas">Más antiguas</option>
+        </select>
+      </label>
+      <button id="btn-filtros" class="enlace solo-movil" type="button">Filtros</button>
+    </div>
+    <div id="exactas"></div>
+    <ol id="lista" class="lista"></ol>
+    <nav id="paginacion" class="paginacion"></nav>
+    <div id="bienvenida" class="bienvenida" hidden></div>
+  </section>
+</main>
+
+<section id="vista-casos" class="vista" hidden></section>
+<section id="vista-caso" class="vista" hidden></section>
+<section id="vista-lineas" class="vista" hidden></section>
+<section id="vista-linea" class="vista" hidden></section>
+<section id="vista-config" class="vista" hidden></section>
+<div id="modal-usuario" class="modal" hidden></div>
+
+<div id="lector" class="lector" hidden>
+  <div class="lector-caja" role="dialog" aria-modal="true" aria-labelledby="lector-titulo">
+    <header class="lector-cabeza">
+      <div>
+        <h2 id="lector-titulo"></h2>
+        <p id="lector-sub" class="sub"></p>
+      </div>
+      <div class="acciones">
+        <button id="btn-a-caso" type="button" class="primario">☆ Guardar en un caso</button>
+        <button id="btn-arbol" type="button" title="Árbol de citas: qué cita y quién la cita">Línea de precedentes</button>
+        <button id="btn-citar" type="button">Copiar cita</button>
+        <a id="btn-md" class="boton" href="#" download>Descargar .md</a>
+        <a id="btn-fuente" class="boton" href="#" target="_blank" rel="noopener" hidden>Ver en la Corte</a>
+        <button id="btn-cerrar" type="button" aria-label="Cerrar">✕</button>
+      </div>
+    </header>
+    <div class="lector-cuerpo">
+      <nav id="indice" class="indice" aria-label="Secciones"></nav>
+      <article id="texto" class="texto"></article>
+    </div>
+    <div id="buscar-en-texto" class="buscar-en-texto">
+      <input id="q-texto" placeholder="Buscar en esta sentencia…" aria-label="Buscar en esta sentencia">
+      <span id="q-texto-conteo"></span>
+      <button id="q-ant" type="button" aria-label="Anterior">↑</button>
+      <button id="q-sig" type="button" aria-label="Siguiente">↓</button>
+    </div>
+  </div>
+</div>
+
+<div id="arbol" class="arbol" hidden>
+  <div class="arbol-caja" role="dialog" aria-modal="true" aria-labelledby="arbol-titulo">
+    <header class="arbol-cabeza">
+      <div>
+        <h2 id="arbol-titulo">Línea de precedentes</h2>
+        <p id="arbol-sub" class="sub"></p>
+      </div>
+      <button id="ar-cerrar" type="button" aria-label="Cerrar">✕</button>
+    </header>
+    <div id="arbol-resumen" class="arbol-resumen"></div>
+    <div class="arbol-zona">
+      <div class="arbol-titulos">
+        <div class="ar-titulo-izq">
+          <button type="button" class="flecha" title="Cargar un nivel más">‹</button>
+          <b class="titulo">Sentencias citadas por la origen</b>
+          <span class="niveles"></span>
+          <button type="button" class="hay-mas" hidden>Hay más citaciones hacia la izquierda</button>
+        </div>
+        <div class="ar-titulo-centro"><b>Sentencia origen</b></div>
+        <div class="ar-titulo-der">
+          <b class="titulo">Sentencias que citan la origen</b>
+          <button type="button" class="flecha" title="Cargar un nivel más">›</button>
+          <span class="niveles"></span>
+          <button type="button" class="hay-mas" hidden>Hay más citaciones hacia la derecha</button>
+        </div>
+      </div>
+      <div id="arbol-niveles" class="arbol-niveles" aria-hidden="true"></div>
+      <div id="arbol-lienzo" class="arbol-lienzo">
+        <div id="arbol-mundo" class="arbol-mundo"></div>
+        <button id="ar-cargar-izq" type="button" class="ar-cargar izq">‹ Cargar citadas anteriores</button>
+        <button id="ar-cargar-der" type="button" class="ar-cargar der">Cargar citantes posteriores ›</button>
+      </div>
+      <aside id="arbol-detalle" class="arbol-detalle" hidden></aside>
+      <footer class="arbol-pie">
+        <div class="ar-leyenda">
+          <span><i class="ley-origen"></i>Origen</span>
+          <span><i class="ley-linea directa"></i>Directa (nivel 1)</span>
+          <span><i class="ley-linea indirecta"></i>Indirecta (nivel 2 o más)</span>
+          <span id="ar-ley-tema" hidden><i class="ley-linea punteada"></i>Solo comparte el tema</span>
+          <span><i class="ley-grupo">+8 más</i>Agrupadas: pulse para ver</span>
+          <span><i class="ley-exp">+3</i>Por expandir</span>
+          <span id="ar-ley-pos" hidden><i class="ar-pos p1">1</i><i class="ar-pos p5">5</i>Posición en la línea</span>
+        </div>
+        <div class="ar-controles">
+          <button id="ar-menos" type="button" aria-label="Alejar">−</button>
+          <span id="ar-zoom">95 %</span>
+          <button id="ar-mas" type="button" aria-label="Acercar">+</button>
+          <button id="ar-ver-todo" type="button">⤢ Ver todo</button>
+          <button id="ar-centrar" type="button">◎ Centrar origen</button>
+          <button id="ar-completa" type="button">⛶ Pantalla completa</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+<div id="arbol-tip" class="arbol-tip" hidden></div>
+
+<div id="aviso" class="aviso" role="status" hidden></div>
+<script src="app.js"></script>
+<script src="casos.js"></script>
+<script src="analisis.js"></script>
+<script src="lineas.js"></script>
+<script src="arbol.js"></script>
+</body>
+</html>
