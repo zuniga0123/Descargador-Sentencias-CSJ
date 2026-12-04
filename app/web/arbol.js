@@ -8,6 +8,7 @@ const AR = { W: 152, H: 44, WO: 196, HO: 78, FILA: 52, PASO: 200, GAP: 48, PILL:
 let ar = null;          // estado del árbol abierto
 let arTip = null;       // temporizador del recuadro de ayuda
 let pilaAr = [];        // sentencias de origen anteriores (para «← Atrás» al recentrar)
+let arSinTip = null;    // caja recién pulsada: sin recuadro de ayuda hasta que el ratón salga
 
 function fechaCortaAr(f, ano) {
   if (!f) return ano ? String(ano) : "—";
@@ -622,7 +623,7 @@ function ocultarTipAr() { clearTimeout(arTip); const t = $("#arbol-tip"); if (t)
       return;
     }
     const caja = ev.target.closest(".anodo");
-    if (caja) { ocultarTipAr(); seleccionarAr(caja.dataset.id); }
+    if (caja) { arSinTip = caja.dataset.id; ocultarTipAr(); seleccionarAr(caja.dataset.id); }
   });
   mundo.addEventListener("dblclick", ev => {
     const caja = ev.target.closest(".anodo");
@@ -630,11 +631,16 @@ function ocultarTipAr() { clearTimeout(arTip); const t = $("#arbol-tip"); if (t)
   });
   mundo.addEventListener("mouseover", ev => {
     const caja = ev.target.closest(".anodo");
-    if (!caja || caja.classList.contains("origen")) return;
+    if (!caja || caja.classList.contains("origen") || caja.dataset.id === arSinTip) return;
     clearTimeout(arTip);
     arTip = setTimeout(() => mostrarTipAr(caja), 250);
   });
-  mundo.addEventListener("mouseout", ev => { if (ev.target.closest(".anodo")) ocultarTipAr(); });
+  mundo.addEventListener("mouseout", ev => {
+    const caja = ev.target.closest(".anodo");
+    if (!caja || caja.contains(ev.relatedTarget)) return;  // se movió dentro de la misma caja
+    ocultarTipAr();
+    if (caja.dataset.id === arSinTip) arSinTip = null;
+  });
 
   $("#ar-mas").onclick = () => zoomAr(1.15);
   $("#ar-menos").onclick = () => zoomAr(1 / 1.15);
