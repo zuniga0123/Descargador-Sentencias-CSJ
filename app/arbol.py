@@ -66,7 +66,7 @@ def _mtime(ruta) -> float:
 
 
 def resolver(corte: str, radicado: str) -> int | None:
-    ind = _cargar_indice()
+    ind = _indice or _cargar_indice()  # se recarga al empezar cada árbol (arbol, expandir, detalle)
     if radicado.startswith("rad:"):
         return ind["antiguas"].get(radicado[4:])
     return ind["por_clave"].get((corte, radicado))
@@ -74,7 +74,7 @@ def resolver(corte: str, radicado: str) -> int | None:
 
 def _claves_destino(pid: int) -> list[tuple[str, str]]:
     """Formas en que otras sentencias pueden citar a `pid` en la red de citas."""
-    corte, rad = _cargar_indice()["claves_de"][pid]
+    corte, rad = (_indice or _cargar_indice())["claves_de"][pid]
     claves = [(corte, rad)]
     m = re.match(r"^(\d{4,6})\(", rad) if corte == "csj" else None
     if m:
@@ -157,7 +157,7 @@ def _meta(pid: int) -> dict:
 
 
 # Corte Suprema: «… administrando justicia en nombre de la República y por autoridad de la ley, NO CASA …»
-_ANCLA_CSJ = re.compile(r"autoridad\s+de\s+la\s+ley\s*[,:;.]?", re.I)
+_ANCLA_CSJ = re.compile(r"autoridad[\s*_]+de[\s*_]+la[\s*_]+ley[\s*_]*[,:;.]?", re.I)
 _VERBO_CSJ = re.compile(
     r"^\W*(?:[IVXL]+\.\s*)?(?:RESUELVE\W*)?(?:PRIMERO\W*)?(?P<v>NO\s+CASA|CASA\s+PARCIALMENTE|CASA|DECLARA\w*\s+DESIERTO|"
     r"REVOCA\w*(?:\s+PARCIALMENTE)?|CONFIRMA\w*|MODIFICA\w*|COMPLEMENTA\w*|ADICIONA\w*|DEVOLVER|DEVUELVE|"
@@ -189,13 +189,17 @@ _DECISIONES_CC = [
 
 
 def decision_en(texto: str, corte: str) -> str | None:
-    """Sentido de la decisión según el resuelve (orientativo). None si no se reconoce."""
-    plano = re.sub(r"[*_#|]+", " ", texto)
-    plano = re.sub(r"\s+", " ", plano)
+    """Sentido de la decisión según el resuelve (orientativo). None si no se reconoce.
+
+    Las anclas se buscan en el texto tal como está (reacomodarlo entero tomaba 0,17 s por sentencia);
+    solo se limpia la ventana que sigue al ancla."""
+    def limpio(trozo: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r"[*_#|]+", " ", trozo)).strip()
+
     if corte == "csj":
-        anclas = list(_ANCLA_CSJ.finditer(plano))
+        anclas = list(_ANCLA_CSJ.finditer(texto))
         for ancla in reversed(anclas):
-            parte = plano[ancla.end(): ancla.end() + 700]
+            parte = limpio(texto[ancla.end(): ancla.end() + 1400])[:700]
             v = _VERBO_CSJ.match(parte)
             if not v:
                 continue
@@ -206,10 +210,10 @@ def decision_en(texto: str, corte: str) -> str | None:
                         return "Casa parcialmente"
                     return etiqueta
         return None
-    anclas = list(_ANCLA_CC.finditer(plano))
+    anclas = list(_ANCLA_CC.finditer(texto))
     if not anclas:
         return None
-    parte = plano[anclas[-1].end(): anclas[-1].end() + 1200]
+    parte = limpio(texto[anclas[-1].end(): anclas[-1].end() + 2400])[:1200]
     primero = re.search(r"(?i)\b(?:primero|1\s*[.)°º-])\W+(.{0,500})", parte)
     if primero:
         parte = primero.group(1)
@@ -224,10 +228,7 @@ def decision(pid: int) -> str | None:
     m = _meta(pid)
     if not m:
         return None
-    texto = busqueda.leer_texto(pid)
-    if m["corte_clave"] == "csj":
-        texto = reflujo_pdf(texto)
-    return decision_en(texto, m["corte_clave"])
+    return decision_en(busqueda.leer_texto(pid), m["corte_clave"])
 
 
 def _puntaje(rel: dict, otro: int) -> float:

@@ -319,7 +319,7 @@ function aplicarTransformAr() {
 function vistaInicialAr() {
   const l = $("#arbol-lienzo").getBoundingClientRect();
   const ajuste = Math.min((l.width - 40) / ar.ancho, (l.height - 40) / ar.alto);
-  ar.s = Math.max(0.35, Math.min(0.95, ajuste));
+  ar.s = Math.max(0.75, Math.min(0.95, ajuste));  // legible aunque no quepa todo: «Ver todo» lo muestra completo
   centrarOrigenAr();
 }
 

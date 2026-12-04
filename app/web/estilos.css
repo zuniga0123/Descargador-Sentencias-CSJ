@@ -393,13 +393,20 @@ label.compacto select { width: auto; }
 }
 
 /* ---------- Marca Polaris ---------- */
+:root { --marca-tinta: #1b365d; }
+@media (prefers-color-scheme: dark) { :root { --marca-tinta: #cfe3f5; } }
 .marca { display: flex; align-items: center; gap: 10px; }
-.estrella { width: 32px; height: 32px; flex: none; }
-.estrella .rayo { fill: var(--acento); }
-.estrella .nucleo { fill: #e0b33a; }
-.marca-texto { display: flex; flex-direction: column; line-height: 1.15; }
-.marca-texto b { font-family: var(--lectura); font-size: 22px; font-weight: 700; letter-spacing: .03em; color: var(--acento); }
-.marca-texto small { font-size: 11px; color: var(--suave); white-space: nowrap; }
+.marca-logo { width: 46px; height: 46px; flex: none; }
+.marca-texto { display: flex; flex-direction: column; line-height: 1.12; }
+.marca-texto b { font-family: "Montserrat", "Poppins", "Segoe UI", system-ui, sans-serif; font-size: 24px; font-weight: 700;
+  letter-spacing: -.01em; color: var(--marca-tinta); }
+.marca-texto small { font-size: 11.5px; color: var(--marca-tinta); white-space: nowrap; }
+.marca-texto small.autor { font-size: 10.5px; color: var(--suave); }
+.portada-marca { display: flex; align-items: center; gap: 22px; margin: 0 0 14px; }
+.portada-marca .nombre { font-family: "Montserrat", "Poppins", "Segoe UI", system-ui, sans-serif; font-size: 54px; font-weight: 700;
+  letter-spacing: -.02em; line-height: 1; color: var(--marca-tinta); }
+.portada-marca .bajada { font-size: 19px; color: var(--marca-tinta); margin-top: 6px; }
+.portada-marca .autor { font-size: 14px; color: var(--suave); margin-top: 6px; }
 .lema { font-family: var(--lectura); font-style: italic; color: var(--suave); font-size: 16px; margin: 0 0 8px; }
 .tarjeta h3 .boton-arbol { margin-left: auto; font-size: 13px; font-weight: 500; }
 

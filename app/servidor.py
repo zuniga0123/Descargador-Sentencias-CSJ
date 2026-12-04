@@ -14,7 +14,7 @@ import webbrowser
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -23,6 +23,16 @@ from .texto import a_html, reflujo_pdf
 
 WEB_DIR = config.APP_DIR / "web"
 app = FastAPI(title="Polaris", description="Buscador de jurisprudencia creado por Christian David Zúñiga Villarreal.", docs_url="/api/docs", redoc_url=None)
+
+
+@app.middleware("http")
+async def sin_copias_viejas(request: Request, call_next):
+    # Sin esto, el navegador sigue usando por días los estilos y scripts anteriores a una
+    # actualización (los guarda por su cuenta) y la pantalla nueva se ve rota.
+    respuesta = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
 
 def _lista(valor: list[str] | None) -> list[str]:
     return [v for v in (valor or []) if v]
@@ -469,9 +479,19 @@ def precedentes_detalle(pid: int, origen: int | None = None):
         raise HTTPException(404, str(exc)) from exc
 
 
+def _con_version(m: re.Match) -> str:
+    archivo = WEB_DIR / m.group(2)
+    version = int(archivo.stat().st_mtime) if archivo.exists() else 0
+    return f'{m.group(1)}="{m.group(2)}?v={version}"'
+
+
 @app.get("/")
 def inicio():
-    return FileResponse(WEB_DIR / "index.html")
+    # Cada estilo, script e imagen lleva su versión en la dirección: tras una actualización,
+    # el navegador pide los archivos nuevos en vez de usar los que tenía guardados.
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'(href|src)="([\w\-]+\.(?:css|js|svg|png|ico))"', _con_version, html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR), name="web")

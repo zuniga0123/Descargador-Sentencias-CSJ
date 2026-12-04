@@ -120,6 +120,11 @@ async function mostrarBienvenida() {
   const ejemplos = ['"estabilidad laboral reforzada"', '"contrato realidad" prestación de servicios', '"pensión de sobrevivientes" compañera permanente',
                     '"indemnización moratoria" buena fe', '"mínimo vital" tutela', 'T-760/08'];
   b.innerHTML = `
+    <div class="portada-marca">
+      <img src="polaris-marca.svg" width="132" height="132" alt="">
+      <div><div class="nombre">polaris</div><div class="bajada">búsqueda de jurisprudencia</div>
+        <div class="autor">Creado por Christian David Zúñiga Villarreal</div></div>
+    </div>
     <p class="lema">Polaris guía, pero no navega por ti: encuentra y ordena el precedente; la lectura y el criterio son tuyos.</p>
     <h2>Busca en ${num(datosEstado.total)} sentencias</h2>
     <div class="cifras">${cortes}</div>
